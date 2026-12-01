@@ -35,6 +35,7 @@ export const GUIDELINES_KEYS = [
     'admin.csvTemplatePage.guidelines.items.5',
     'admin.csvTemplatePage.guidelines.items.6',
     'admin.csvTemplatePage.guidelines.items.7',
+    'admin.csvTemplatePage.guidelines.items.8',
 ];
 
 // Templates served as a ready-made file (e.g. the GBL XLSX on S3) instead of the generated CSV below

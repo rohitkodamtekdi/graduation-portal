@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react'
 import { VStack, HStack, Button, ButtonText, Modal, Badge, BadgeText, Text, LucideIcon, Spinner } from '@ui';
 import { useAlert } from '@components/ui';
 import { TYPOGRAPHY } from '@constants/TYPOGRAPHY';
-import { FormField, FORM_FIELD_TYPES } from '@components/SchemaFormRenderer/type';
+import { FormField, FormSection, FORM_FIELD_TYPES } from '@components/SchemaFormRenderer/type';
 import SchemaFormRenderer, { validateSchema } from '@components/SchemaFormRenderer';
 import { createUser, getSitesByProvince } from '../../services/usersService';
 import { useUserManagementFilters } from '@constants/USER_MANAGEMENT';
@@ -42,20 +42,42 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     return vals;
   }, []);
 
-  const [values, setValues] = useState<Record<string, string>>(initialValues);
+  const [values, setValues] = useState<Record<string, any>>(initialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSites, setFormSites] = useState<any[]>([]);
 
+  const isMultiLocation = isMultiLocationRole(values.roleId, roles);
+  const formSchema = useMemo(() => getLocationSchema(isMultiLocation), [isMultiLocation]);
+
+  // useEffect(() => {
+  //   if (!values.provinceId) {
+  //     setFormSites([]);
+  //     return;
+  //   }
+  //   getSitesByProvince({ provinceId: values.provinceId })
+  //     .then(res => setFormSites(res.result?.data || []))
+  //     .catch(() => setFormSites([]));
+  // }, [values.provinceId]);
+
+  // Load sites for every selected province; in multi mode drop picked sites whose province was removed
+  const provinceKey = toLocationList(values.provinceId).join(',');
   useEffect(() => {
-    if (!values.provinceId) {
-      setFormSites([]);
-      return;
-    }
-    getSitesByProvince({ provinceId: values.provinceId})
-      .then(res => setFormSites(res.result?.data || []))
-      .catch(() => setFormSites([]));
-  }, [values.provinceId]);
+    let cancelled = false;
+    fetchSitesForProvinces(provinceKey ? provinceKey.split(',') : []).then(sites => {
+      if (cancelled) return;
+      setFormSites(sites);
+      const siteIds = sites.map((s: any) => s._id);
+      setValues(prev =>
+        Array.isArray(prev.siteId)
+          ? { ...prev, siteId: prev.siteId.filter((id: string) => siteIds.includes(id)) }
+          : prev,
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [provinceKey]);
 
   useEffect(() => {
     if (isOpen) {
@@ -75,17 +97,23 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     countryCodes,
   }), [roles, genders, provinces, formSites, organisations, positions, countryCodes]);
 
-  const handleFieldChange = useCallback((name: string, value: string) => {
+  const handleFieldChange = useCallback((name: string, value: any) => {
     setValues(prev => {
       const next = { ...prev, [name]: value };
       if (name === 'email' && (prev.username === '' || prev.username === prev.email)) {
         next.username = value;
       }
-      if (name === 'provinceId') next.siteId = '';
+      // if (name === 'provinceId') next.siteId = '';
+      // Single select resets site on province change; multi select keeps sites and prunes them after reload
+      if (name === 'provinceId' && !Array.isArray(value)) next.siteId = '';
       if (name === 'roleId') {
         const selectedRole = roles.find((r: any) => r.id.toString() === value);
         const roleTitle = (selectedRole?.title || '').toLowerCase();
         next.isParticipant = roleTitle === 'user' ? 'true' : 'false';
+        // Switching between LC/Supervisor and other roles converts province/site between list and single value
+        const multi = isMultiLocationRole(value, roles);
+        next.provinceId = toLocationValue(prev.provinceId, multi);
+        next.siteId = toLocationValue(prev.siteId, multi);
       }
       return next;
     });
@@ -100,7 +128,7 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
   }, [roles]);
 
   const handleSubmit = useCallback(async () => {
-    const validationErrs = validateSchema(CREATE_USER_FORM_SCHEMA, values, optionsMap);
+    const validationErrs = validateSchema(formSchema, values, optionsMap);
     if (Object.keys(validationErrs).length > 0) {
       setErrors(validationErrs);
       return;
@@ -133,7 +161,7 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     } finally {
       setIsSubmitting(false);
     }
-  }, [values, optionsMap, roles, showAlert, t, onSuccess]);
+  }, [values, formSchema, optionsMap, roles, showAlert, t, onSuccess]);
   //console.log(errors, "errorssagar")
   const firstNameRef = useRef<any>(null);
 
@@ -159,7 +187,7 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     >
       <VStack space="md" width="100%" px="$1">
         <SchemaFormRenderer
-          schema={CREATE_USER_FORM_SCHEMA}
+          schema={formSchema}
           values={values}
           errors={errors}
           onFieldChange={handleFieldChange}
@@ -333,8 +361,64 @@ export const mapFiltersToOptionsMap = (params: {
   };
 };
 
+// LC (org_admin) and Supervisor (tenant_admin) can cover more than one province/site
+// Role titles used directly: ROLE_NAMES.ORG_ADMIN on this branch is 'Organization Admin', not the title
+const MULTI_LOCATION_ROLES: string[] = ['org_admin', 'tenant_admin'];
+
+export const isMultiLocationTitle = (roleTitle: any): boolean =>
+  MULTI_LOCATION_ROLES.includes(String(roleTitle || '').toLowerCase());
+
+export const isMultiLocationRole = (roleId: any, roles: any[]): boolean => {
+  const role = roles.find((r: any) => r.id?.toString() === String(roleId ?? ''));
+  return isMultiLocationTitle(role?.title);
+};
+
+export const toLocationList = (value: any): string[] =>
+  (Array.isArray(value) ? value : [value])
+    .map((v: any) => (v === null || v === undefined ? '' : String(v).trim()))
+    .filter(Boolean);
+
+export const toLocationValue = (value: any, isMulti: boolean): string | string[] => {
+  const list = toLocationList(value);
+  return isMulti ? list : list[0] || '';
+};
+
+// Same user form schema, with province/site switched to multi select for LC/Supervisor
+export const getLocationSchema = (isMulti: boolean): FormSection[] =>
+  !isMulti
+    ? CREATE_USER_FORM_SCHEMA
+    : CREATE_USER_FORM_SCHEMA.map(section => ({
+        ...section,
+        rows: (section.rows || []).map(row => ({
+          ...row,
+          fields: row.fields.map(field =>
+            field.name === 'provinceId' || field.name === 'siteId'
+              ? { ...field, type: FORM_FIELD_TYPES.MULTISELECT }
+              : field,
+          ),
+        })),
+      }));
+
+// Sites of every selected province, merged without duplicates
+export const fetchSitesForProvinces = async (provinceIds: string[]): Promise<any[]> => {
+  if (!provinceIds.length) return [];
+  const results = await Promise.all(
+    provinceIds.map(provinceId =>
+      getSitesByProvince({ provinceId, page: 1, limit: 100 })
+        .then(res => res.result?.data || [])
+        .catch(() => []),
+    ),
+  );
+  const seen = new Set<string>();
+  return results.flat().filter((site: any) => {
+    if (seen.has(site._id)) return false;
+    seen.add(site._id);
+    return true;
+  });
+};
+
 export const mapFormValuesToPayload = (
-  values: Record<string, string>,
+  values: Record<string, any>,
   roles: any[],
 ): any => {
   const roleId = values.roleId;
@@ -358,11 +442,20 @@ export const mapFormValuesToPayload = (
   if (values.gender && values.gender.trim()) {
     payload.gender = values.gender;
   }
-  if (values.siteId && values.siteId.trim()) {
-    payload.site = values.siteId;
+  // if (values.siteId && values.siteId.trim()) {
+  //   payload.site = values.siteId;
+  // }
+  // if (values.provinceId && values.provinceId.trim()) {
+  //   payload.province = values.provinceId;
+  // }
+  // user-service stores province/site as ARRAY[STRING], so always send a list
+  const siteIds = toLocationList(values.siteId);
+  const provinceIds = toLocationList(values.provinceId);
+  if (siteIds.length) {
+    payload.site = siteIds;
   }
-  if (values.provinceId && values.provinceId.trim()) {
-    payload.province = values.provinceId;
+  if (provinceIds.length) {
+    payload.province = provinceIds;
   }
   if (values.phoneNumber && values.phoneNumber.trim()) {
     payload.phone = values.phoneNumber.trim();
