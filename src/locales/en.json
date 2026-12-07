@@ -2067,6 +2067,9 @@
       "tableTitle": "Active Forms and Surveys",
       "tableDescription": "Core data collection instruments for the GBL program",
       "noForms": "No forms found",
+      "filters": {
+        "allTypes": "All Types"
+      },
       "status": {
         "active": "Active",
         "inactive": "Inactive"

@@ -5,6 +5,9 @@ const cellText = {
 };
 
 export const formsSurveysStyles = {
+  filterContainer: {
+    mt: '$4' as const,
+  },
   tableContainer: {
     bg: '$white' as const,
     padding: '$6' as const,
