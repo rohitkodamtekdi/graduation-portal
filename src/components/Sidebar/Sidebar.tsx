@@ -32,6 +32,18 @@ import { useAuth, useIsTenantAdmin } from '@contexts/AuthContext';
 import openExternalLink from '@utils/openExternalLink';
 import hardRedirect from '@utils/hardRedirect';
 
+// Menu items that have a route only for the admin role
+const ADMIN_ONLY_MENU_KEYS = [
+  'template-management',
+  'forms-surveys-management',
+];
+
+// Sub-pages that should keep their parent menu item highlighted
+const PARENT_MENU_ROUTE: Record<string, string> = {
+  'template-detail': 'template-management',
+  'form-view': 'forms-surveys-management',
+};
+
 interface AdminSidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -58,7 +70,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   // 'review-requests' is only visible to users holding the granular
   // 'tenant_admin' role title; hide it from other Supervisor-bucket users.
-  // 'template-management' has a route only for the admin role, so hide it for others.
+  // Admin-only items (ADMIN_ONLY_MENU_KEYS) are hidden for other roles.
   const isAdmin = user?.role?.toLowerCase() === 'admin';
   const visibleMainMenuItems = useMemo(
     () =>
@@ -68,7 +80,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
         : MAIN_MENU_ITEMS.filter(
             item =>
               (item.key !== 'review-requests' || isTenantAdmin) &&
-              (item.key !== 'template-management' || isAdmin),
+              (!ADMIN_ONLY_MENU_KEYS.includes(item.key) || isAdmin),
           ),
     [isTenantAdmin, isReportManager, isAdmin],
   );
@@ -80,9 +92,8 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
     [isReportManager],
   );
 
-  // Sub-pages that should keep their parent menu item highlighted
   const toMenuRoute = (routeName: string) =>
-    routeName === 'template-detail' ? 'template-management' : routeName;
+    PARENT_MENU_ROUTE[routeName] || routeName;
 
   // Sync activeRoute with the current route from navigation
   useEffect(() => {

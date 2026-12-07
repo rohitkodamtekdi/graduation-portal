@@ -27,6 +27,13 @@ export const API_ENDPOINTS = {
   IDP_TEMPLATE_UPDATE_TASK: (taskId: string) => `${prefix}/brac-utility/v1/templates/updateTask/${taskId}`,
   IDP_TEMPLATE_CREATE_TASK: (templateId: string) => `${prefix}/brac-utility/v1/templates/createTask/${templateId}`,
   IDP_TEMPLATE_REORDER_TASKS: (templateId: string) => `${prefix}/brac-utility/v1/templates/reorderTasks/${templateId}`, // tasks + taskSequence
+  // Forms and Surveys (admin): observation forms in samiksha, through brac-utility (admin check)
+  FORMS_LIST: `${prefix}/brac-utility/v1/templates/formList`,
+  FORM_DETAILS: (formId: string) => `${prefix}/brac-utility/v1/templates/formDetails/${formId}`,
+  FORM_IMPACT: (formId: string) => `${prefix}/brac-utility/v1/templates/formImpact/${formId}`,
+  FORM_EDIT_QUESTION: (questionId: string) => `${prefix}/brac-utility/v1/templates/editQuestion/${questionId}`,
+  FORM_COPY_QUESTION: (questionId: string) => `${prefix}/brac-utility/v1/templates/copyQuestion/${questionId}`,
+  FORM_REORDER_QUESTIONS: (criteriaId: string) => `${prefix}/brac-utility/v1/templates/reorderQuestions/${criteriaId}`,
   GET_ENTITY_DETAILS: (id: string) =>
     `${prefix}/entity-management/v1/entities/details/${id}`,
   UPDATE_ENTITY_DETAILS: `${prefix}/project/v1/programUsers/createOrUpdate`,

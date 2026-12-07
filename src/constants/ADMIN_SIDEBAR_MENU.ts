@@ -124,11 +124,13 @@ export const MAIN_MENU_ITEMS: SidebarMenuItem[] = [
   //   icon: 'Activity', // Lucide icon name for activity log
   //   route: 'audit-log',
   // },
-  // {
-  //   key: 'forms-surveys-management',
-  //   label: 'admin.menu.formsAndSurveysManagement',
-  //   icon: 'ClipboardList',
-  // },
+  // Shown only to the admin role (filtered in Sidebar)
+  {
+    key: 'forms-surveys-management',
+    label: 'admin.menu.formsAndSurveysManagement',
+    icon: 'ClipboardList',
+    route: 'forms-surveys-management',
+  },
   {
     key: 'lms-management',
     label: 'admin.menu.lmsManagement',

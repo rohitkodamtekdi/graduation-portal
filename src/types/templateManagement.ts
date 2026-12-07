@@ -91,3 +91,106 @@ export interface TaskCreate {
   supportOfferingType?: TaskSupportType;
   sessionCategory?: string;
 }
+
+/**
+ * Forms and Surveys (admin): observation forms from samiksha, read and edited through brac-utility.
+ * A form is a template solution; LCs fill its child copies (one per project, or one shared for standalone forms).
+ */
+export type FormStatus = 'Active' | 'Inactive';
+
+/** project = filled as a task inside a project (one child per project); standalone = one shared child */
+export type FormTemplateType = 'project' | 'standalone';
+
+export interface FormListItem {
+  id: string;
+  name: string;
+  externalId: string;
+  templateType: FormTemplateType;
+  /** Number of child solutions (copies the LCs fill) */
+  childCount: number;
+  lastUpdated: string;
+  status: FormStatus;
+}
+
+export interface FormQuestionOption {
+  value: string | number;
+  label: string;
+}
+
+export interface FormQuestionCondition {
+  parentExternalId: string;
+  operator: string;
+  value: any;
+  parentQuestionText: string;
+}
+
+export interface FormQuestion {
+  id: string;
+  externalId: string;
+  /** Template criteria holding the question (needed to duplicate it) */
+  criteriaId: string;
+  /** Tab code, e.g. S1 */
+  sectionCode: string;
+  questionText: string;
+  questionTextSecondary: string;
+  responseType: string;
+  options: FormQuestionOption[];
+  /** Values of deleted options; never given to a new option */
+  removedOptionValues: string[];
+  page?: string;
+  sectionHeader: string | null;
+  hint: string | null;
+  /** LC must answer it (validation.required) */
+  required: boolean;
+  /** Shown only when these answers are given (empty when always shown) */
+  conditions: FormQuestionCondition[];
+}
+
+/** A card inside a tab: the tab's questions with the same page; titled by their sectionHeader */
+export interface FormCard {
+  key: string;
+  page: string;
+  title: string;
+  questions: FormQuestion[];
+}
+
+/** A tab of the form as the LC sees it (Basic Info, Income..): one section code across the form's criteria */
+export interface FormTab {
+  code: string;
+  name: string;
+  cards: FormCard[];
+  questionCount: number;
+}
+
+export interface FormDetails {
+  id: string;
+  name: string;
+  externalId: string;
+  status: FormStatus;
+  templateType: FormTemplateType;
+  tabs: FormTab[];
+  /** Every question in tab order */
+  questions: FormQuestion[];
+}
+
+export interface FormImpact {
+  childSolutions: number;
+  observations: number;
+  inProgressSubmissions: number;
+  completedSubmissions: number;
+}
+
+/** Where a duplicate goes: right after this question of that criteria */
+export interface FormCopyTarget {
+  criteriaId: string;
+  afterQuestionId: string;
+}
+
+export interface FormQuestionUpdate {
+  questionText?: string;
+  questionTextSecondary?: string;
+  options?: FormQuestionOption[];
+  hint?: string;
+  /** Only required is changed; the question's other validation rules stay as they are */
+  validation?: { required: boolean };
+}

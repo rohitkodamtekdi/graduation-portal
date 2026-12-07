@@ -45,6 +45,8 @@ const SessionDetailsScreen = lazyScreen(() => import('../screens/SessionsSupport
 const RequestDetailsScreen = lazyScreen(() => import('../screens/SessionsSupport/RequestDetails'));
 const TemplateManagementScreen = lazyScreen(() => import('../screens/TemplateManagement'));
 const TemplateDetailScreen = lazyScreen(() => import('../screens/TemplateManagement/TemplateDetail'));
+const FormsSurveysManagementScreen = lazyScreen(() => import('../screens/FormsSurveysManagement'));
+const FormViewScreen = lazyScreen(() => import('../screens/FormsSurveysManagement/FormView'));
 const CsvImportTemplates = lazyScreen(() => import('../screens/CsvImportTemplates'));
 const PasswordPolicy = lazyScreen(() => import('../screens/PasswordPolicy'));
 const AuditLogScreen = lazyScreen(() => import('../screens/AuditLog'));
@@ -136,6 +138,16 @@ const getAccessPages = (
           name: 'template-detail',
           path: '/template-management/:templateId',
           component: TemplateDetailScreen,
+        },
+        {
+          name: 'forms-surveys-management',
+          path: '/forms-surveys-management',
+          component: FormsSurveysManagementScreen,
+        },
+        {
+          name: 'form-view',
+          path: '/forms-surveys-management/:formId',
+          component: FormViewScreen,
         },
         {
           name: 'csv-templates',

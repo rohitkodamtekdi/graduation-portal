@@ -85,11 +85,111 @@
     "menu": {
       "userManagement": "إدارة المستخدمين",
       "templateManagement": "إدارة القوالب",
+      "formsAndSurveysManagement": "إدارة النماذج والاستبيانات",
       "auditLog": "سجل التدقيق",
       "uploadUsers": "تحميل المستخدمين",
       "createUser": "إنشاء مستخدم",
       "main": "الرئيسية",
       "quickActions": "إجراءات سريعة"
+    },
+    "formsSurveys": {
+      "description": "تهيئة وإدارة أدوات جمع البيانات التي يستخدمها أبطال الربط",
+      "tableTitle": "النماذج والاستبيانات النشطة",
+      "tableDescription": "أدوات جمع البيانات الأساسية لبرنامج GBL",
+      "noForms": "لم يتم العثور على نماذج",
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط"
+      },
+      "table": {
+        "formName": "اسم النموذج",
+        "lastUpdated": "آخر تحديث",
+        "status": "الحالة",
+        "actions": "الإجراءات",
+        "type": "النوع",
+        "usedIn": "مستخدم في",
+        "projectsCount": "{{count}} مشاريع",
+        "copiesCount": "{{count}} نسخ"
+      },
+      "actionMenu": {
+        "view": "عرض النموذج",
+        "edit": "تعديل",
+        "duplicate": "تكرار",
+        "viewData": "عرض البيانات"
+      },
+      "view": {
+        "backToForms": "العودة إلى النماذج",
+        "formPreview": "معاينة النموذج",
+        "formSettings": "إعدادات النموذج",
+        "formInformation": "معلومات النموذج",
+        "totalSections": "إجمالي علامات التبويب",
+        "sectionsCount": "{{count}} علامات تبويب",
+        "answerPlaceholder": "يُدخل LC الإجابة هنا",
+        "shownWhen": "يظهر عندما تكون إجابة \"{{question}}\" هي {{answer}}",
+        "previewHelper": "الأسئلة حسب علامة التبويب والبطاقة كما يراها LC. اسحب سؤالاً لإعادة ترتيبه داخل بطاقته؛ استخدم القلم للتعديل أو أيقونة النسخ للتكرار.",
+        "externalId": "معرّف النموذج",
+        "totalQuestions": "إجمالي الأسئلة",
+        "questionsCount": "{{count}} أسئلة",
+        "whereChangesGo": "أين تُطبَّق التغييرات",
+        "lcCopies": "نسخ LC من هذا النموذج",
+        "observations": "الملاحظات",
+        "inProgressSubmissions": "الإرسالات قيد التنفيذ",
+        "completedSubmissions": "الإرسالات المكتملة",
+        "untitledCard": "بطاقة بدون عنوان ({{page}})",
+        "dragToReorder": "اسحب لإعادة الترتيب"
+      },
+      "loadFailed": "تعذر تحميل النماذج. يرجى المحاولة مرة أخرى.",
+      "templateType": {
+        "project": "نموذج مشروع",
+        "standalone": "نموذج مستقل"
+      },
+      "responseTypes": {
+        "text": "نص",
+        "number": "رقم",
+        "radio": "اختيار واحد",
+        "multiselect": "اختيار متعدد",
+        "date": "تاريخ",
+        "slider": "شريط تمرير",
+        "matrix": "مجموعة متكررة"
+      },
+      "edit": {
+        "title": "تعديل السؤال",
+        "save": "حفظ التغييرات",
+        "questionText": "السؤال",
+        "secondaryText": "نص ثانوي",
+        "options": "الخيارات",
+        "optionsHelper": "عدّل الخيارات أو أضفها أو احذفها. تحتفظ الخيارات الحالية برمزها لأن الإجابات تُحفظ به.",
+        "hint": "تلميح",
+        "textRequired": "لا يمكن أن يكون السؤال وتسميات الخيارات فارغة، ويلزم خيار واحد على الأقل.",
+        "saved": "تم تحديث السؤال",
+        "saveFailed": "تعذر تحديث السؤال",
+        "addOption": "إضافة خيار",
+        "optionPlaceholder": "تسمية الخيار",
+        "optionLocked": "لا يمكن الحذف: يظهر \"{{question}}\" بناءً على هذا الخيار.",
+        "required": "مطلوب",
+        "requiredOn": "يجب على LC الإجابة عن هذا السؤال؛ لا يمكن تركه فارغاً.",
+        "requiredOff": "اختياري: يمكن لـ LC ترك هذا السؤال فارغاً."
+      },
+      "duplicate": {
+        "title": "تكرار السؤال",
+        "confirm": "تكرار",
+        "done": "تم تكرار السؤال",
+        "failed": "تعذر تكرار السؤال",
+        "source": "النسخ من",
+        "destinationTab": "علامة التبويب الوجهة",
+        "destinationCard": "البطاقة الوجهة",
+        "placeBelow": "تُضاف النسخة مباشرة أسفل السؤال الأصلي.",
+        "placeEnd": "تُضاف النسخة في نهاية \"{{card}}\".",
+        "conditionDropped": "يظهر هذا السؤال فقط لإجابة معينة. في علامة تبويب أخرى تظهر النسخة دائماً بدون هذا الشرط."
+      },
+      "changeScope": {
+        "project": "تُطبَّق التغييرات فقط على المشاريع التي تُنشأ من الآن فصاعداً. تبقى المشاريع الحالية والإجابات السابقة كما هي.",
+        "standalone": "تُطبَّق التغييرات على الإرسالات الجديدة لجميع LC. تبقى الإجابات السابقة كما هي."
+      },
+      "reorder": {
+        "saved": "تم حفظ ترتيب الأسئلة",
+        "failed": "تعذر حفظ ترتيب الأسئلة"
+      }
     },
     "users": {
       "profileModal": {
