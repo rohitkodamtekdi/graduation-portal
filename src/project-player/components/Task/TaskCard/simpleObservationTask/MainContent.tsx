@@ -67,6 +67,8 @@ export interface MainContentProps {
   isSessionTask?: boolean;
   sessionStatus?: 'attended' | 'scheduled' | 'missed' | null;
   isCoachSession?: boolean;
+  // Ignore the template's button label (e.g. "Schedule") and show the default Upload text
+  useDefaultUploadButton?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -82,6 +84,7 @@ const MainContent = memo<MainContentProps>(({
   showActionButton, actionIconName, handleAcceptTask, handleRejectTask,
   handleTaskClick, handleTitlePress, handleOpenPreviewModal,
   t, extraActions, isSyncTaskId, isSessionTask = false, sessionStatus = null, isCoachSession = false,
+  useDefaultUploadButton = false,
 }) => {
   // showAsCard === isChildOfProject by definition
   const showAsCard = isChildOfProject;
@@ -166,7 +169,7 @@ const MainContent = memo<MainContentProps>(({
       handleTaskClick={handleTaskClick}
       handleAcceptTask={handleAcceptTask}
       handleRejectTask={handleRejectTask}
-      buttonLabel={task.metaInformation?.buttonLabel}
+      buttonLabel={useDefaultUploadButton ? undefined : task.metaInformation?.buttonLabel}
       isCompleted={isCompleted}
       uploadText={t('projectPlayer.upload')}
       completeFormText={t('projectPlayer.viewForm')}

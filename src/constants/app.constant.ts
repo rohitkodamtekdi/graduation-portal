@@ -54,6 +54,10 @@ export const PLAYER_MODE = {
   READ_ONLY: 'readOnly',
 } as const;
 
+// IDP session features (Schedule button, session status, session-task mapping). Off unless env is 'true'.
+// @ts-ignore - process.env is injected by webpack DefinePlugin on web
+export const IDP_SESSION_FEATURES_ENABLED = String(process.env.IDP_SESSION_FEATURES_ENABLED).trim().toLowerCase() === 'true';
+
 // Task Type Constants
 export const TASK_TYPE = {
   PROJECT: 'project',

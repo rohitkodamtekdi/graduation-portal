@@ -15,12 +15,12 @@ import {
 import { useProjectContext, useProjectStable } from '../../context/ProjectContext';
 import ProjectInfoCard from './ProjectInfoCard';
 import TaskComponent from './TaskComponent';
-// import AddCustomTaskModal from '../Task/AddCustomTaskModal';
+import AddCustomTaskModal from '../Task/AddCustomTaskModal';
 import ScheduleInterventionModal from '../Task/ScheduleInterventionModal';
 import { projectComponentStyles } from './Styles';
 import { useLanguage } from '@contexts/LanguageContext';
 import { LucideIcon } from '@ui';
-import { PLAYER_MODE } from '@constants/app.constant';
+import { PLAYER_MODE, IDP_SESSION_FEATURES_ENABLED } from '@constants/app.constant';
 import { ROLE_NAMES } from '@constants/ROLES';
 import { useAuth } from '@contexts/AuthContext';
 
@@ -166,8 +166,11 @@ const ProjectContent = memo<ProjectContentProps>(({
         ))
       )}
 
-      {/* Shared by the top "Add Custom Task" button (ProjectComponent) and the one below. */}
-      <ScheduleInterventionModal isOpen={isModalOpen} onClose={handleCloseModal} />
+      {/* Shared by the top "Add Custom Task" button (ProjectComponent) and the one below.
+          Session features on: opens the Schedule prompt; off: the original Add Custom Task form. */}
+      {IDP_SESSION_FEATURES_ENABLED && (
+        <ScheduleInterventionModal isOpen={isModalOpen} onClose={handleCloseModal} />
+      )}
 
       {showPillarFeatures && (
         <Box>
@@ -176,11 +179,13 @@ const ProjectContent = memo<ProjectContentProps>(({
             <ButtonIcon as={LucideIcon} name="Plus" />
             <ButtonText>{t('projectPlayer.addCustomTask')}</ButtonText>
           </Button>
-          {/* <AddCustomTaskModal
-            isOpen={isModalOpen}
-            onClose={handleCloseModal}
-            mode="add"
-          /> */}
+          {!IDP_SESSION_FEATURES_ENABLED && (
+            <AddCustomTaskModal
+              isOpen={isModalOpen}
+              onClose={handleCloseModal}
+              mode="add"
+            />
+          )}
         </Box>
       )}
     </VStack>

@@ -10,7 +10,7 @@ import {
   ProjectPlayerData,
 } from './types/components.types';
 import { areAllTasksCompleted } from './utils/taskCompletionUtils';
-import { TASK_STATUS } from '../constants/app.constant';
+import { TASK_STATUS, IDP_SESSION_FEATURES_ENABLED } from '../constants/app.constant';
 
 export type { ProjectPlayerConfig, ProjectPlayerData };
 
@@ -132,7 +132,9 @@ const ProjectPlayer: React.FC<ProjectPlayerProps> = ({
         onProgressChange={onProgressChange}
       />
       {config.isLoading !== true
-        ? <SessionTaskMapperGate><ProjectComponent /></SessionTaskMapperGate>
+        ? (IDP_SESSION_FEATURES_ENABLED
+          ? <SessionTaskMapperGate><ProjectComponent /></SessionTaskMapperGate>
+          : <ProjectComponent />)
         : <Box flex={1} alignItems="center" justifyContent="center">
           <Spinner size="large" />
         </Box>

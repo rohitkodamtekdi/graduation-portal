@@ -5,6 +5,7 @@ import Modal from '@ui/Modal';
 import { LucideIcon } from '@ui/index';
 import { theme } from '@config/theme';
 import { TYPOGRAPHY } from '@constants/TYPOGRAPHY';
+import { IDP_SESSION_FEATURES_ENABLED } from '@constants/app.constant';
 import { useLanguage } from '@contexts/LanguageContext';
 import { useCustomTaskActions } from './hooks/useCustomTaskActions';
 import CustomTaskForm from './CustomTaskForm';
@@ -59,7 +60,7 @@ const CustomTaskManager = memo<CustomTaskManagerProps>(
     } = useCustomTaskActions(task);
 
     // Custom tasks created from a session mirror that session, so they can only be deleted.
-    const isSessionTask = task.metaInformation?.sessionId !== undefined && task.metaInformation?.sessionId !== null;
+    const isSessionTask = IDP_SESSION_FEATURES_ENABLED && task.metaInformation?.sessionId !== undefined && task.metaInformation?.sessionId !== null;
     const customActions = useMemo(
       () =>
         renderCustomTaskActions({
