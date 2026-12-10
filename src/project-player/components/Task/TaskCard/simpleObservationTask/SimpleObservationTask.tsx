@@ -91,7 +91,9 @@ const SimpleObservationTask: React.FC<SimpleObservationTaskProps> = ({
   } = useTaskStatus(task, isOnboardingTask);
 
   // Session / training tasks are `simple` tasks mapped to a support offering.
-  const supportOfferingType: string | undefined = task.metaInformation?.support_offering_type;
+  // Older mapped tasks stored the type as { value, label }
+  const supportOfferingType: string | undefined =
+    task.metaInformation?.support_offering_type?.value ?? task.metaInformation?.support_offering_type;
   // A session task is either one already mapped to a session, or an unscheduled task whose support
   // offering type can be scheduled (this is what shows the Schedule button and its prompt).
   const hasMappedSession = task.metaInformation?.sessionId !== undefined && task.metaInformation?.sessionId !== null;

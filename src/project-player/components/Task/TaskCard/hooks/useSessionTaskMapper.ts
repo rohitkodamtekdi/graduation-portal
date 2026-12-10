@@ -101,7 +101,9 @@ export function useSessionTaskMapper(): boolean {
           const sid = sessionIdOf(session);
           if (mappedSessionIds.has(sid)) { return };
           const name = session?.title ?? session?.name;
-          const supportOfferingType = session?.support_offering_type ?? session?.meta?.support_offering_type;
+          // The session list sends the type as { value, label }: store only the value
+          const rawOfferingType = session?.support_offering_type ?? session?.meta?.support_offering_type;
+          const supportOfferingType = rawOfferingType?.value ?? rawOfferingType;
           const sessionMeta = {
             sessionId: session?.id ?? sid,
             ...(supportOfferingType ? { support_offering_type: supportOfferingType } : {}),
