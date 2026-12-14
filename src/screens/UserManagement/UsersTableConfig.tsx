@@ -30,6 +30,13 @@ const useRole = (user: any): string => {
  * Extracts province from API response, returns "-" if not found
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
+/** Labels of a staff user's work scope (work_provinces / work_sites), joined; '' when none. */
+const getWorkLabels = (raw: any): string =>
+  (Array.isArray(raw) ? raw : [])
+    .map((e: any) => (typeof e === 'string' ? '' : e?.label || e?.name || ''))
+    .filter(Boolean)
+    .join(', ');
+
 const getProvince = (user: any): string => {
   return user?.province || user?.province_name || user?.location?.province || '-';
 };
@@ -73,7 +80,7 @@ export const RoleBadge: React.FC<{ role: string }> = ({ role: apiRole }) => {
 const StatusBadge: React.FC<{ status?: string, user?: any, roles: any[] }> = ({ status, user, roles }) => {
   const isActive = user?.userDetails?.status?.toLowerCase() === 'active';
   const arr = [USER_STATUS.ACTIVE];
-  const isParticipant = PARTICIPANT_ROLES.find((item: string) => roles.find(subItem => item === subItem?.role?.title))
+  const isParticipant = PARTICIPANT_ROLES.find((item: string) => (roles || []).find(subItem => item === subItem?.role?.title))
   
   if (isParticipant && arr.includes(user?.userDetails?.status)) {
     return <StatusBadge1 {...{ status, user }} />
@@ -381,7 +388,7 @@ export const getUsersColumns = (handlers?: {
       flex: 1.2,
       render: (user: any) => (
         <Text {...TYPOGRAPHY.paragraph} {...styles.provinceText}>
-          {String((user?.province && (user?.province?.label ?? user?.province)) ?? '-')}
+          {String(getWorkLabels(user?.work_provinces) || (user?.province && (user?.province?.label ?? user?.province)) || '-')}
         </Text>
       ),
       mobileConfig: {
@@ -395,7 +402,7 @@ export const getUsersColumns = (handlers?: {
       flex: 1.2,
       render: (user: any) => (
         <Text {...TYPOGRAPHY.paragraph} {...styles.districtText}>
-          {String((user?.site && (user?.site?.label ?? user?.site)) ?? '-')}
+          {String(getWorkLabels(user?.work_sites) || (user?.site && (user?.site?.label ?? user?.site)) || '-')}
         </Text>
       ),
       mobileConfig: {

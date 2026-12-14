@@ -45,6 +45,7 @@ export const API_ENDPOINTS = {
   BULK_USER_CREATE: `${prefix}/user/v1/tenant/bulkUserCreate`,
   PROGRAM_USERS_SEARCH: `${prefix}/project/v1/programUsers/search`, // Search program users (LCs, participants, etc.),
   UPDATE_ENTITY: `${prefix}/project/v1/programUsers/updateEntityProfile`,
+  USER_EXTENSION_UPDATE_PROFILE: `${prefix}/project/v1/userExtension/updateProfile`, // Sync a user's profile snapshot into project-service
   GENERATE_CERTIFICATE: (projectId: string) => `${prefix}/project/v1/userProjects/update/${projectId}`,
   PROJECT_DETAILS: (projectId: string) => `${prefix}/project/v1/userProjects/details/${projectId}`,
   SUPPORT_OFFERINGS_COMPLETE_SESSION: (sessionId: string | number) => `${prefix}/mentoring/v1/sessions/completed/${sessionId}`,

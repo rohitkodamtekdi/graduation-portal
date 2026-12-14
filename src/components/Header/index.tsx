@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getWorkLabels } from '../../utils/workScope';
 
 import {
   Box,
@@ -414,7 +415,7 @@ const Header: React.FC<{
                {t('common.profileFields.addressFields.province')}: {authUser?.province?.label || "-"}
               </Text> */}
                 <Text {...profileStyles.fieldValue} color={'$textMutedForeground' as const}>
-                  {t('common.profileFields.addressFields.site')}: {authUser?.site?.label || '-'}
+                  {t('common.profileFields.addressFields.site')}: {getWorkLabels((authUser as any)?.work_sites) || authUser?.site?.label || '-'}
                 </Text>
               </Box>
             </Box>
