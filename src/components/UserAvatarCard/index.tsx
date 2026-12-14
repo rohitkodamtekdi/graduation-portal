@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { getWorkLabels } from '../../utils/workScope';
 import {
  Text,
  Card,
@@ -397,7 +398,8 @@ const UserAvatarCard = ({
         const supervisorInitials = getInitials(supervisorName);
         
         // Get province and site from supervisor API response
-        const supervisorProvince = supervisorData?.province?.label || '';
+        // Supervisors work in several provinces: show their coverage, else the single province
+        const supervisorProvince = getWorkLabels(supervisorData?.work_provinces) || supervisorData?.province?.label || '';
         const supervisorSite = supervisorData?.local_municipality?.label || 
                               supervisorData?.site?.label ||
                               '';

@@ -205,7 +205,8 @@ export const useSiteFilterOptions = (
 export const useParticipantFilterOptions = (
   selectedProvinceId?: string,
   enabled = true,
-  lockProvince = false
+  lockProvince = false,
+  allowedProvinceIds: string[] = []
 ): {
   filters: ReadonlyArray<FilterConfig>;
   sites: SiteEntity[];
@@ -259,9 +260,12 @@ export const useParticipantFilterOptions = (
   // Build dynamic filter options with API data
   return useMemo(() => {
     // Build province filter from API provinces
+    const scopedProvinces = allowedProvinceIds.length > 0
+      ? provinces.filter((p: ProvinceEntity) => allowedProvinceIds.includes(String(p._id)))
+      : provinces;
     const provinceFilterOptions = [
-      { labelKey: 'admin.filters.allProvinces', value: 'all-provinces' },
-      ...provinces.map((province: ProvinceEntity) => ({
+      ...(allowedProvinceIds.length > 0 ? [] : [{ labelKey: 'admin.filters.allProvinces', value: 'all-provinces' }]),
+      ...scopedProvinces.map((province: ProvinceEntity) => ({
         label: province.name,
         value: province._id,
       })),
@@ -295,7 +299,7 @@ export const useParticipantFilterOptions = (
       ],
       sites,
     };
-  }, [provinces, sites, selectedProvinceId, lockProvince]);
+  }, [provinces, sites, selectedProvinceId, lockProvince, allowedProvinceIds.join(',')]);
 };
 
 // NOTE: Participant filters are now provided by `useParticipantFilterOptions`.

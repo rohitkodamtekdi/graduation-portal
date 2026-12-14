@@ -2,6 +2,7 @@ import TitleHeader from '@components/TitleHeader';
 import { titleHeaderStyles } from '@components/TitleHeader/Styles';
 import { VStack, HStack, Button, Text, Card, Box, LucideIcon } from '@ui';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { getWorkProvinceIds } from '../../utils/workScope';
 import { useLanguage } from '@contexts/LanguageContext';
 import type { ViewProps, TextProps } from 'react-native';
 import DataTable from '@components/DataTable';
@@ -20,6 +21,7 @@ import { theme } from '@config/theme';
 import { getLinkageChampions, assignLCsToSupervisor, getMappedLCsForSupervisor, getParticipants, assignParticipantsToLC, getMappedParticipantsForLC, getSupervisorsByProvince } from '../../services/assignUsersService';
 import { getInitials } from '@utils/helper';
 import { useIsTenantAdmin, useAuth } from '../../contexts/AuthContext';
+import ParticipantReassign from './ParticipantReassign';
 
 // Type declaration for process.env (injected by webpack DefinePlugin on web, available in React Native)
 declare const process:
@@ -34,7 +36,7 @@ const AssignUsersScreen = () => {
  const { t } = useLanguage();
  const { user } = useAuth();
  const isSupervisor = useIsTenantAdmin();
- type AssignTab = 'LC_TO_SUPERVISOR' | 'PARTICIPANT_TO_LC';
+ type AssignTab = 'LC_TO_SUPERVISOR' | 'PARTICIPANT_TO_LC' | 'PARTICIPANT_REASSIGN';
 
  // Supervisors default to PARTICIPANT_TO_LC, others default to LC_TO_SUPERVISOR
  const [activeTab, setActiveTab] = useState<AssignTab>(
@@ -104,7 +106,8 @@ const shouldLoadParticipantFilters =
   activeTab === 'PARTICIPANT_TO_LC' && !!selectedLcId;
 
  // tenant_admin (Supervisor) is locked to their own province when assigning participants to LCs
- const supervisorOwnProvinceId = (user as any)?.province?.value || '';
+ const supervisorProvinceIds = useMemo(() => (isSupervisor ? getWorkProvinceIds(user) : []), [isSupervisor, user]);
+ const supervisorOwnProvinceId = supervisorProvinceIds[0] || '';
 
  // Get dynamic participant filter options (Province and Site)
  // Only lock the province filter when the supervisor/tenant_admin actually
@@ -113,7 +116,8 @@ const shouldLoadParticipantFilters =
  const { filters: participantProvinceSiteFilters } = useParticipantFilterOptions(
    participantFilterValues.filterByProvince,
    shouldLoadParticipantFilters,
-   isSupervisor && !!supervisorOwnProvinceId
+   isSupervisor && supervisorProvinceIds.length === 1,
+   supervisorProvinceIds
  );
  const AssignParticipantFilterOptions = [ParticipantSearchFilter, ...participantProvinceSiteFilters];
 
@@ -123,11 +127,11 @@ const shouldLoadParticipantFilters =
      isSupervisor &&
      activeTab === 'PARTICIPANT_TO_LC' &&
      supervisorOwnProvinceId &&
-     participantFilterValues.filterByProvince !== supervisorOwnProvinceId
+     !supervisorProvinceIds.includes(participantFilterValues.filterByProvince)
    ) {
      setParticipantFilterValues((prev) => ({ ...prev, filterByProvince: supervisorOwnProvinceId }));
    }
- }, [isSupervisor, activeTab, supervisorOwnProvinceId, participantFilterValues.filterByProvince]);
+ }, [isSupervisor, activeTab, supervisorOwnProvinceId, supervisorProvinceIds, participantFilterValues.filterByProvince]);
 
 useEffect(() => {
   setParticipantsPage(1);
@@ -912,8 +916,9 @@ return (
     <TitleHeader
       title="admin.menu.assignUsers"
       description={isSupervisor ? "admin.assignUsers.assignParticipantsToLCsDescription" : "admin.assignUsersDescription"}
-      bottom={!isSupervisor && (
+      bottom={(
         <HStack space="md" alignItems="center" flexWrap="wrap" gap="$2">
+          {!isSupervisor && (
           <Button
             {...(activeTab === 'LC_TO_SUPERVISOR'
               ? titleHeaderStyles.solidButton
@@ -928,6 +933,7 @@ return (
               {t('admin.actions.lctosupervisior')}
             </Text>
           </Button>
+          )}
 
 
           <Button
@@ -944,9 +950,31 @@ return (
               {t('admin.actions.participanttolc')}
             </Text>
           </Button>
+
+          <Button
+            {...(activeTab === 'PARTICIPANT_REASSIGN'
+              ? titleHeaderStyles.solidButton
+              : titleHeaderStyles.outlineButton)}
+            onPress={() => setActiveTab('PARTICIPANT_REASSIGN')}
+          >
+            <LucideIcon
+              name="ArrowLeftRight"
+              size={16}
+              color={activeTab === 'PARTICIPANT_REASSIGN' ? 'white' : theme.tokens.colors.primary500}
+            />
+            <Text
+              {...(activeTab === 'PARTICIPANT_REASSIGN'
+                ? titleHeaderStyles.solidButtonText
+                : titleHeaderStyles.outlineButtonText)}
+            >
+              {t('admin.actions.participantreassign', 'Participant Reassign')}
+            </Text>
+          </Button>
         </HStack>
       )}
     />
+
+    {activeTab === 'PARTICIPANT_REASSIGN' && <ParticipantReassign />}
 
     {activeTab === 'LC_TO_SUPERVISOR' && (
       <>

@@ -5,7 +5,8 @@
  */
 
 import type { UserSearchResponse } from '@app-types/Users';
-import api from './api';
+import axios from 'axios';
+import api, { getToken } from './api';
 import { API_ENDPOINTS } from './apiEndpoints';
 
 // Type declaration for process.env (injected by webpack DefinePlugin on web, available in React Native)
@@ -394,9 +395,10 @@ export const getMappedParticipantsForLC = async (params: {
   page?: number; // Page number (default: 1)
   limit?: number; // Limit per page (default: 100)
   search?: string; // Search query (default: "")
+  status?: string; // Comma-separated entity statuses to include (default: all)
 }): Promise<any> => {
   try {
-    const { userId, programId, type = 'user', page = 1, limit = 100, search = '' } = params;
+    const { userId, programId, type = 'user', page = 1, limit = 100, search = '', status } = params;
     
     // Build query string
     const queryParams = new URLSearchParams({
@@ -407,6 +409,7 @@ export const getMappedParticipantsForLC = async (params: {
       search: search,
       programId: programId,
     });
+    if (status) queryParams.append('status', status);
 
     const endpoint = `${API_ENDPOINTS.PARTICIPANTS_LIST}?${queryParams.toString()}`;
     
@@ -417,4 +420,61 @@ export const getMappedParticipantsForLC = async (params: {
     // Error is already handled by axios interceptor
     throw error;
   }
+};
+
+export interface ReassignParticipantsResult {
+  batchId: string;
+  status: 'processing' | 'completed';
+  total: number;
+  succeeded: number;
+  failed: number;
+  pending: number;
+  participants: { participantId: string; status: 'INITIATED' | 'SUCCESS' | 'FAILED'; error?: string | null }[];
+}
+
+/**
+ * Move participants from their current LC (coach) to another one.
+ * ONE request for the whole selection; each participant carries its own sourceLcId.
+ * Resolves with the batch result (also for partial success). When nobody could be moved the API answers 409 and
+ * this throws an Error('REASSIGNMENT_FAILED') whose `data.result` holds the same summary.
+ */
+export const reassignParticipants = async (payload: {
+  targetLcId: string;
+  reason?: string;
+  participants: { participantId: string; sourceLcId: string }[];
+}): Promise<ReassignParticipantsResult> => {
+  const sources = new Set(payload.participants.map((p) => p.sourceLcId));
+  const common = sources.size === 1 ? [...sources][0] : undefined;
+  // @ts-ignore - process.env is injected by webpack DefinePlugin on web (literal `process.env.NAME` only)
+  const baseURL = (process.env.BRAC_UTILITY_API_BASE_URL || '').trim().replace(/\/$/, '');
+  if (!baseURL) throw new Error('BRAC_UTILITY_API_BASE_URL is not configured. Add it to your .env file.');
+  const token = await getToken();
+  // brac-utility-service is called directly (not through the interface service / gateway)
+  let response;
+  try {
+    response = await axios.post<any>(`${baseURL}/brac-utility/v1/reassignment/start`, {
+    ...(common ? { sourceLcId: common } : {}),
+    targetLcId: payload.targetLcId,
+    reason: payload.reason,
+    participants: payload.participants.map((p) => (common ? { participantId: p.participantId } : p)),
+  }, {
+      timeout: 60000,
+      headers: { 'Content-Type': 'application/json', ...(token ? { 'x-auth-token': token } : {}) },
+    });
+  } catch (err: any) {
+    // keep the same error shape as the shared api client: `data` is the raw response body
+    const body = err?.response?.data;
+    throw Object.assign(new Error(body?.message || err?.message || 'REASSIGNMENT_FAILED'), { data: body, status: err?.response?.status });
+  }
+  const result: ReassignParticipantsResult = response.data?.result;
+  if (result?.status !== 'processing') return result;
+
+  // 202: still processing in the background; do not report unfinished rows as moved
+  const participants = result.participants.map((p) =>
+    p.status === 'INITIATED' ? { ...p, status: 'FAILED' as const, error: 'Reassignment is still processing' } : p
+  );
+  const succeeded = participants.filter((p) => p.status === 'SUCCESS').length;
+  const summary = { ...result, participants, succeeded, failed: participants.length - succeeded, pending: 0 };
+  if (succeeded === 0) throw Object.assign(new Error('REASSIGNMENT_FAILED'), { data: { result: summary } });
+  return summary;
 };

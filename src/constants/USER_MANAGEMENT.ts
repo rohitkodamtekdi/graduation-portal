@@ -80,7 +80,7 @@ export const mapStatusLabelToAPI = (statusLabel: string): string => {
  * Custom hook to manage user management filters with API integration
  * Fetches roles and provinces from API and builds filter options dynamically
  */
-export const useUserManagementFilters = (filters: Record<string, any>, lockProvince = false) => {
+export const useUserManagementFilters = (filters: Record<string, any>, lockProvince = false, allowedProvinceIds: string[] = []) => {
   // Check if user is a tenant_admin using the reusable hook
   const isTenantAdmin = useIsTenantAdmin();
 
@@ -187,9 +187,13 @@ export const useUserManagementFilters = (filters: Record<string, any>, lockProvi
         ];
 
     // Build province filter from API provinces
+    // A viewer with a work scope (supervisor) only sees their provinces; no "All" when scoped
+    const scopedProvinces = allowedProvinceIds.length > 0
+      ? provinces.filter((p: ProvinceEntity) => allowedProvinceIds.includes(String(p._id)))
+      : provinces;
     const provinceFilterOptions = [
-      { labelKey: 'admin.filters.allProvinces', value: 'all-provinces' },
-      ...provinces.map((province: ProvinceEntity) => ({
+      ...(allowedProvinceIds.length > 0 ? [] : [{ labelKey: 'admin.filters.allProvinces', value: 'all-provinces' }]),
+      ...scopedProvinces.map((province: ProvinceEntity) => ({
         label: province.name,
         value: province._id,
       })),

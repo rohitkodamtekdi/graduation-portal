@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { getWorkProvinceIds } from '../../utils/workScope';
 import { VStack, HStack, Button, Text, Box, Pressable, Card, Modal, useAlert, ButtonIcon, ButtonText, Input, InputField } from '@ui';
 import { Platform } from 'react-native';
 import { LucideIcon } from '@ui/index';
@@ -113,9 +114,14 @@ const UserManagementScreen = () => {
   // tenant_admin is locked to their own province in User Management, when one is set on
   // their profile. If no province is set, the filter stays enabled/unlocked so they can
   // see all participants across provinces.
-  const tenantAdminOwnProvinceId = (currentUser as any)?.province?.value || '';
-  const shouldLockProvince = isTenantAdmin && !!tenantAdminOwnProvinceId;
-  console.log('shouldLockProvince', shouldLockProvince);
+  // A supervisor can work in several provinces: exactly one -> locked to it; several -> restricted
+  // to those provinces (first preselected, no "All"); none (legacy) -> unlocked, sees everything.
+  const tenantAdminProvinceIds = useMemo(
+    () => (isTenantAdmin ? getWorkProvinceIds(currentUser) : []),
+    [isTenantAdmin, currentUser],
+  );
+  const tenantAdminOwnProvinceId = tenantAdminProvinceIds[0] || '';
+  const shouldLockProvince = isTenantAdmin && tenantAdminProvinceIds.length === 1;
 
   // API state management
   // For tenant_admin, default the role filter to "org_admin" (Coach) instead of "All Roles",
@@ -127,7 +133,7 @@ const UserManagementScreen = () => {
   );
 
   // Use custom hook for filter management - handles all API calls for roles, provinces
-  const { filters: filterOptions, roles } = useUserManagementFilters(filters, shouldLockProvince);
+  const { filters: filterOptions, roles } = useUserManagementFilters(filters, shouldLockProvince, tenantAdminProvinceIds);
   // const [displayUsers, setDisplayUsers] = useState<AdminUserManagementData[]>([]);
   const [users, setUsers] = useState<AdminUserManagementData[]>([]);
   /** Program-user search rows keyed by user id; applied async after the main user list loads. */

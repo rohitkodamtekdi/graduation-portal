@@ -505,6 +505,21 @@ export const createUser = async (
 };
 
 /**
+ * Write-through of a user's profile into project-service (userExtension.metaInformation).
+ * Call AFTER user-service has been updated. Best effort: never throws, resolves false on failure
+ * (the user-service Kafka event and the backfill reconcile any miss).
+ */
+export const syncUserProfile = async (userId: string | number, profile: any): Promise<boolean> => {
+  try {
+    await api.post(API_ENDPOINTS.USER_EXTENSION_UPDATE_PROFILE, { userId: String(userId), profile });
+    return true;
+  } catch (error) {
+    console.warn('syncUserProfile failed', error);
+    return false;
+  }
+};
+
+/**
  * Get gender list - Fetches genders using entity type API
  * 
  * @returns A promise resolving to an array of entities, or empty array on error

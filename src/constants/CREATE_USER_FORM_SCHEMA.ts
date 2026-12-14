@@ -326,18 +326,20 @@ export const CREATE_USER_FORM_SCHEMA: FormSection[] = [
           {
             name: 'provinceId',
             type: 'select',
-            required: true,
+            visibleIf: [{ name: 'isParticipant', operator: '===', value: 'true' }],
+            requiredWhen: [{ name: 'isParticipant', operator: '===', value: 'true' }],
             label: { key: 'province', fallback: 'Province' },
             placeholder: { key: 'provincePlaceholder', fallback: 'Select province' },
             optionsSource: 'provinces',
             validation: [
-              { rule: 'required', message: { key: 'errors.provinceRequired', fallback: 'Province is required' } },
+              { rule: 'required', when: [{ name: 'isParticipant', operator: '===', value: 'true' }], message: { key: 'errors.provinceRequired', fallback: 'Province is required' } },
             ],
           },
           {
             name: 'siteId',
             type: 'select',
-            required: true,
+            visibleIf: [{ name: 'isParticipant', operator: '===', value: 'true' }],
+            requiredWhen: [{ name: 'isParticipant', operator: '===', value: 'true' }],
             dependsOn: 'provinceId',
             disabledWhen: { field: 'provinceId', empty: true },
             label: { key: 'site', fallback: 'Site' },
@@ -345,7 +347,41 @@ export const CREATE_USER_FORM_SCHEMA: FormSection[] = [
             placeholderWhenReady: { key: 'sitePlaceholderReady', fallback: 'Select site' },
             optionsSource: 'sites',
             validation: [
-              { rule: 'required', message: { key: 'errors.siteRequired', fallback: 'Site is required' } },
+              { rule: 'required', when: [{ name: 'isParticipant', operator: '===', value: 'true' }], message: { key: 'errors.siteRequired', fallback: 'Site is required' } },
+            ],
+          },
+        ],
+      },
+      {
+        // Where a supervisor / coach operates (multi-valued). A province with no site under it = whole province.
+        fields: [
+          {
+            name: 'workProvinceIds',
+            type: 'multiselect',
+            visibleIf: [{ name: 'hasWorkScope', operator: '===', value: 'true' }],
+            requiredWhen: [{ name: 'requiresWorkScope', operator: '===', value: 'true' }],
+            label: { key: 'workProvinces', fallback: 'Works in provinces' },
+            placeholder: { key: 'workProvincesPlaceholder', fallback: 'Select provinces' },
+            optionsSource: 'provinces',
+            defaultValue: [],
+            validation: [
+              { rule: 'required', when: [{ name: 'requiresWorkScope', operator: '===', value: 'true' }], message: { key: 'errors.workProvinceRequired', fallback: 'Select at least one province' } },
+            ],
+          },
+          {
+            name: 'workSiteIds',
+            type: 'multiselect',
+            visibleIf: [{ name: 'hasWorkScope', operator: '===', value: 'true' }],
+            requiredWhen: [{ name: 'requiresWorkScope', operator: '===', value: 'true' }],
+            dependsOn: 'workProvinceIds',
+            disabledWhen: { field: 'workProvinceIds', empty: true },
+            label: { key: 'workSites', fallback: 'Works in sites' },
+            placeholder: { key: 'workSitesPlaceholder', fallback: 'Select provinces first' },
+            placeholderWhenReady: { key: 'workSitesPlaceholderReady', fallback: 'Select sites' },
+            optionsSource: 'workSites',
+            defaultValue: [],
+            validation: [
+              { rule: 'required', when: [{ name: 'requiresWorkScope', operator: '===', value: 'true' }], message: { key: 'errors.workSiteRequired', fallback: 'Select at least one site' } },
             ],
           },
         ],

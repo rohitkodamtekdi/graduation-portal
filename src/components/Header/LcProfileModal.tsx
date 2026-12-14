@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getWorkLabels } from '../../utils/workScope';
 import { Box, HStack, Pressable, Spinner, Text, VStack } from '@gluestack-ui/themed';
 import { useAuth, User } from '@contexts/AuthContext';
 import { useLanguage } from '@contexts/LanguageContext';
@@ -137,7 +138,7 @@ const LcProfileModal: React.FC<LcProfileModalProps> = ({ isOpen, onClose }) => {
               </HStack>
               <Box {...LCProfileStyles.lcValueField} width="$full" overflow="hidden">
                 <Text {...profileStyles.fieldValue} color="$textMutedForeground">
-                  {t('common.profileFields.addressFields.site')}: {authUser?.site?.label || '-'}
+                  {t('common.profileFields.addressFields.site')}: {getWorkLabels((authUser as any)?.work_sites) || authUser?.site?.label || '-'}
                 </Text>
               </Box>
             </Box>

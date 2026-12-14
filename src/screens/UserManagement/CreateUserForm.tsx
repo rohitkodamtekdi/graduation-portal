@@ -4,7 +4,7 @@ import { useAlert } from '@components/ui';
 import { TYPOGRAPHY } from '@constants/TYPOGRAPHY';
 import { FormField, FORM_FIELD_TYPES } from '@components/SchemaFormRenderer/type';
 import SchemaFormRenderer, { validateSchema } from '@components/SchemaFormRenderer';
-import { createUser, getSitesByProvince } from '../../services/usersService';
+import { createUser, getSitesByProvince, syncUserProfile } from '../../services/usersService';
 import { updateMentorExtension } from '../../services/mentoringService';
 import { useUserManagementFilters } from '@constants/USER_MANAGEMENT';
 import type { AdminUserManagementData } from '@app-types/Users';
@@ -44,10 +44,23 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     return vals;
   }, []);
 
-  const [values, setValues] = useState<Record<string, string>>(initialValues);
+  const [values, setValues] = useState<Record<string, any>>(initialValues);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSites, setFormSites] = useState<any[]>([]);
+
+  // All sites once; the "works in sites" options are derived from the selected work provinces
+  const [allSites, setAllSites] = useState<any[]>([]);
+  useEffect(() => {
+    getSitesByProvince()
+      .then(res => setAllSites(res.result?.data || []))
+      .catch(() => setAllSites([]));
+  }, []);
+
+  const workSiteOptions = useMemo(
+    () => getSitesForProvinces(provinces, allSites, values.workProvinceIds),
+    [provinces, allSites, values.workProvinceIds],
+  );
 
   useEffect(() => {
     if (!values.provinceId) {
@@ -77,8 +90,13 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     countryCodes,
   }), [roles, genders, provinces, formSites, organisations, positions, countryCodes]);
 
-  const handleFieldChange = useCallback((name: string, value: string) => {
-    let nextValues: Record<string, string> = {};
+  const optionsMapWithWork = useMemo(() => ({
+    ...optionsMap,
+    workSites: workSiteOptions.map((s: any) => ({ value: s._id, label: s.label })),
+  }), [optionsMap, workSiteOptions]);
+
+  const handleFieldChange = useCallback((name: string, value: any) => {
+    let nextValues: Record<string, any> = {};
     setValues(prev => {
       nextValues = { ...prev, [name]: value };
       if (name === 'email' && (prev.username === '' || prev.username === prev.email)) {
@@ -88,13 +106,27 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
       if (name === 'roleId') {
         const selectedRole = roles.find((r: any) => r.id.toString() === value);
         const roleTitle = (selectedRole?.title || '').toLowerCase();
-        nextValues.isParticipant = roleTitle === 'user' ? 'true' : 'false';
+        Object.assign(nextValues, getRoleFlags(roleTitle));
+        // Staff location fields only apply to the roles that own them; drop stale values on role change
+        if (nextValues.hasWorkScope !== 'true') {
+          nextValues.workProvinceIds = [];
+          nextValues.workSiteIds = [];
+        }
+        if (nextValues.isParticipant !== 'true') {
+          nextValues.provinceId = '';
+          nextValues.siteId = '';
+        }
+      }
+      if (name === 'workProvinceIds') {
+        // Keep only sites that still belong to a selected province
+        const allowed = new Set(getSitesForProvinces(provinces, allSites, value).map((s: any) => s._id));
+        nextValues.workSiteIds = (prev.workSiteIds || []).filter((id: string) => allowed.has(id));
       }
       return nextValues;
     });
     setErrors(prev => {
       const next = { ...prev };
-      const validationErrs = validateSchema(CREATE_USER_FORM_SCHEMA, nextValues, optionsMap);
+      const validationErrs = validateSchema(CREATE_USER_FORM_SCHEMA, nextValues, optionsMapWithWork);
       if (validationErrs[name]) {
         next[name] = validationErrs[name];
       } else {
@@ -103,13 +135,15 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
       if (name === 'roleId') {
         delete next.provinceId;
         delete next.siteId;
+        delete next.workProvinceIds;
+        delete next.workSiteIds;
       }
       return next;
     });
-  }, [roles, optionsMap]);
+  }, [roles, optionsMapWithWork, provinces, allSites]);
 
   const handleSubmit = useCallback(async () => {
-    const validationErrs = validateSchema(CREATE_USER_FORM_SCHEMA, values, optionsMap);
+    const validationErrs = validateSchema(CREATE_USER_FORM_SCHEMA, values, optionsMapWithWork);
     if (Object.keys(validationErrs).length > 0) {
       setErrors({});
       setTimeout(() => {
@@ -120,13 +154,19 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
 
     setIsSubmitting(true);
     try {
-      const payload = mapFormValuesToPayload(values, roles);
+      const payload = mapFormValuesToPayload(values, roles, allSites, provinces);
       // @ts-ignore - process.env is injected by webpack DefinePlugin on web
       payload.password = process.env.DEFAULT_USER_PASSWORD || 'Password@1234';
 
       const createRes = await createUser(payload);
+      // user-service is updated first; now mirror the profile into project-service (best effort)
+      const createdUserId = createRes?.result?.user?.id;
+      if (createdUserId) {
+        const { password: _password, ...profile } = payload;
+        await syncUserProfile(createdUserId, { ...profile, id: createdUserId, status: 'ACTIVE' });
+      }
       try {
-        await syncMentorExtension(createRes, payload, values);
+        await syncMentorExtension(createRes, payload);
       } catch (mentorError: any) {
         // User exists at this point, so close the form and refresh the list instead of letting a retry hit a duplicate
         showAlert(
@@ -157,7 +197,7 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
     } finally {
       setIsSubmitting(false);
     }
-  }, [values, optionsMap, roles, showAlert, t, onSuccess]);
+  }, [values, optionsMapWithWork, roles, allSites, showAlert, t, onSuccess]);
   
   const firstNameRef = useRef<any>(null);
 
@@ -187,7 +227,7 @@ export const CreateUserForm = React.memo<CreateUserFormProps>(({
           values={values}
           errors={errors}
           onFieldChange={handleFieldChange}
-          optionsMap={optionsMap}
+          optionsMap={optionsMapWithWork}
           disabled={isSubmitting}
           t={t}
           _input={INPUT_STYLE}
@@ -365,11 +405,11 @@ export const mapFiltersToOptionsMap = (params: {
 const syncMentorExtension = async (
   createRes: any,
   payload: any,
-  values: Record<string, string>,
 ) => {
   const roleList = String(payload.roles || '').toLowerCase().split(',');
   const isOrgAdmin = roleList.includes(ROLE_NAMES.ORG_ADMIN);
-  if (!isOrgAdmin && !roleList.includes(ROLE_NAMES.USER)) return;
+  const isSupportProvider = roleList.includes('mentor');
+  if (!isOrgAdmin && !isSupportProvider && !roleList.includes(ROLE_NAMES.USER)) return;
 
   const user = createRes?.result?.user;
   if (!user?.id) return;
@@ -383,13 +423,10 @@ const syncMentorExtension = async (
     username: payload.username,
     email: payload.email,
     phone: payload.phone,
-    // meta: {
-    //   provinces: values.provinceId ? [values.provinceId] : [],
-    //   sites: values.siteId ? [values.siteId] : [],
-    // },
-    provinces: values.provinceId ? [values.provinceId] : [],
-    sites: values.siteId ? [values.siteId] : [],
-    is_mentor: isOrgAdmin,
+    // Coaches and support providers carry their work scope; participants their single residence
+    provinces: payload.work_provinces || (payload.province ? [payload.province] : []),
+    sites: payload.work_sites || (payload.site ? [payload.site] : []),
+    is_mentor: isOrgAdmin || isSupportProvider,
     mentor_visibility: 'CURRENT',
     mentee_visibility: 'CURRENT',
     external_session_visibility: 'CURRENT',
@@ -399,9 +436,66 @@ const syncMentorExtension = async (
   });
 };
 
+/** Role-derived flags consumed by the schema's `visibleIf` / `when` conditions. */
+const WORK_SCOPE_ROLES = [ROLE_NAMES.ORG_ADMIN, 'tenant_admin', ROLE_NAMES.ADMIN, 'report_manager', 'mentor'];
+
+export const getRoleFlags = (roleTitle: string) => {
+  const title = (roleTitle || '').toLowerCase();
+  const isCoach = title === ROLE_NAMES.ORG_ADMIN;
+  return {
+    isParticipant: title === ROLE_NAMES.USER ? 'true' : 'false',
+    isCoach: isCoach ? 'true' : 'false',
+    // Supervisor, coach, admin and report manager pick work provinces/sites instead of a residence province/site
+    hasWorkScope: WORK_SCOPE_ROLES.includes(title) ? 'true' : 'false',
+    // Supervisor, coach and support provider must select at least one province and one site
+    requiresWorkScope: isCoach || title === 'tenant_admin' || title === 'mentor' ? 'true' : 'false',
+  };
+};
+
+/**
+ * Sites belonging to the given provinces. A site belongs to a province when its
+ * externalId starts with `<province.externalId>-` (same rule as ProvinceCoverage).
+ */
+export const getSitesForProvinces = (
+  provinces: any[],
+  sites: any[],
+  provinceIds?: string[],
+): any[] => {
+  const selected = (provinceIds || [])
+    .map(id => provinces.find((p: any) => String(p._id) === String(id)))
+    .filter(Boolean);
+  return selected.flatMap((p: any) =>
+    sites
+      .filter((s: any) => String(s.externalId || '').startsWith(`${p.externalId}-`))
+      .map((s: any) => ({
+        ...s,
+        provinceId: p._id,
+        label: `${s.metaInformation?.name || s.name} (${p.metaInformation?.name || p.name})`,
+      })),
+  );
+};
+
+/** Province ids to store for a work scope: selected provinces plus the parent of every selected site. */
+export const deriveWorkProvinces = (
+  provinces: any[],
+  sites: any[],
+  provinceIds: string[] = [],
+  siteIds: string[] = [],
+): string[] => {
+  const ids = new Set(provinceIds.map(String));
+  siteIds.forEach(sid => {
+    const site = sites.find((s: any) => String(s._id) === String(sid));
+    const parent = provinces.find((p: any) => String(site?.externalId || '').startsWith(`${p.externalId}-`));
+    if (parent) ids.add(String(parent._id));
+  });
+  return Array.from(ids);
+};
+
 export const mapFormValuesToPayload = (
-  values: Record<string, string>,
+  values: Record<string, any>,
   roles: any[],
+  allSites: any[] = [],
+  provinces: any[] = [],
 ): any => {
   const roleId = values.roleId;
   const selectedRole = roles.find((r: any) => r.id.toString() === roleId);
@@ -416,17 +510,27 @@ export const mapFormValuesToPayload = (
     roles: roleTitle.toLowerCase() === ROLE_NAMES.ORG_ADMIN ? `${roleTitle},mentor` : roleTitle,
   };
 
+  const flags = getRoleFlags(roleTitle);
+  if (flags.hasWorkScope === 'true') {
+    const workSites: string[] = values.workSiteIds || [];
+    const workProvinces = deriveWorkProvinces(provinces, allSites, values.workProvinceIds || [], workSites);
+    payload.work_provinces = workProvinces;
+    payload.work_sites = workSites;
+  }
+
   if (values.dob && values.dob.trim()) {
     payload.dob = values.dob.replace(/[\/\-]/g, '_');
   }
   if (values.gender && values.gender.trim()) {
     payload.gender = values.gender;
   }
-  if (values.siteId && values.siteId.trim()) {
-    payload.site = values.siteId;
-  }
-  if (values.provinceId && values.provinceId.trim()) {
-    payload.province = values.provinceId;
+  if (flags.isParticipant === 'true') {
+    if (values.siteId && values.siteId.trim()) {
+      payload.site = values.siteId;
+    }
+    if (values.provinceId && values.provinceId.trim()) {
+      payload.province = values.provinceId;
+    }
   }
   if (values.phoneNumber && values.phoneNumber.trim()) {
     payload.phone = values.phoneNumber.trim();
