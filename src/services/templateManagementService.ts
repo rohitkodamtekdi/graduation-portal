@@ -4,6 +4,14 @@ import offlineStorage from './offlineStorage';
 import { STORAGE_KEYS } from '@constants/STORAGE_KEYS';
 import {
   CategoryUpdate,
+  FormCard,
+  FormCopyTarget,
+  FormDetails,
+  FormImpact,
+  FormListItem,
+  FormQuestion,
+  FormQuestionUpdate,
+  FormTab,
   PillarProjectTemplate,
   TaskCreate,
   TaskUpdate,
@@ -249,5 +257,131 @@ export const reorderIdpTasks = async (projectTemplate: PillarProjectTemplate, or
 /** Admin: add a task at the end of a project template. Applies to new IDPs only. */
 export const createIdpTask = async (templateId: string, data: TaskCreate) => {
   const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_CREATE_TASK(templateId), data);
+  return response.data;
+};
+
+// Forms and Surveys (admin)
+const FORMS_PAGE_SIZE = 100;
+
+/** Admin: observation form templates (the samiksha list API returns at most 100 per page, so read every page) */
+export const getForms = async (): Promise<FormListItem[]> => {
+  const all: any[] = [];
+  for (let page = 1; page <= MAX_TEMPLATE_PAGES; page++) {
+    const response = await api.get(`${API_ENDPOINTS.FORMS_LIST}?page=${page}&limit=${FORMS_PAGE_SIZE}`);
+    const batch = asArray(response.data?.result?.data);
+    all.push(...batch);
+    if (batch.length < FORMS_PAGE_SIZE) break;
+  }
+  return all.map(form => ({
+    id: form._id,
+    name: form.name || '',
+    externalId: form.externalId || '',
+    templateType: form.templateType === 'project' ? 'project' : 'standalone',
+    childCount: form.childCount || 0,
+    lastUpdated: form.updatedAt || form.createdAt || '',
+    status: toStatus(form.status),
+  }));
+};
+
+const toQuestion = (question: any, criteriaId: string): FormQuestion => ({
+  id: question._id,
+  externalId: question.externalId || '',
+  criteriaId,
+  sectionCode: question.sectionCode || '',
+  questionText: question.questionText || '',
+  questionTextSecondary: question.questionTextSecondary || '',
+  responseType: question.responseType || '',
+  options: asArray(question.options).map((option: any) => ({ value: option?.value, label: option?.label ?? '' })),
+  removedOptionValues: asArray(question.removedOptionValues).map(String),
+  page: question.page,
+  sectionHeader: question.sectionHeader || null,
+  hint: question.hint || null,
+  required: question.validation?.required === true || question.validation?.required === 'true',
+  conditions: asArray(question.visibleIfResolved),
+});
+
+const pageNumber = (page: string) => Number((page.match(/\d+/) || [])[0] ?? Number.MAX_SAFE_INTEGER);
+
+/** Tabs (section codes, named by solution.sections) with cards (same page) as the LC app shows them */
+const toTabs = (questions: FormQuestion[], sectionNames: Record<string, string>): FormTab[] => {
+  const codes = [...Object.keys(sectionNames)];
+  questions.forEach(q => !codes.includes(q.sectionCode) && codes.push(q.sectionCode));
+
+  return codes
+    .map(code => {
+      const cards: FormCard[] = [];
+      questions
+        .filter(q => q.sectionCode === code)
+        .forEach(question => {
+          const page = question.page || '';
+          let card = cards.find(item => item.page === page);
+          if (!card) {
+            card = { key: `${code}-${page}`, page, title: '', questions: [] };
+            cards.push(card);
+          }
+          card.questions.push(question);
+          if (!card.title && question.sectionHeader) card.title = question.sectionHeader;
+        });
+      cards.sort((a, b) => pageNumber(a.page) - pageNumber(b.page));
+      return {
+        code,
+        name: sectionNames[code] || code,
+        cards,
+        questionCount: cards.reduce((total, card) => total + card.questions.length, 0),
+      };
+    })
+    .filter(tab => tab.questionCount > 0);
+};
+
+/** Admin: one form with its tabs, cards and questions, in the order the LC sees them */
+export const getFormDetails = async (formId: string): Promise<FormDetails> => {
+  const response = await api.get(API_ENDPOINTS.FORM_DETAILS(formId));
+  const { solution = {}, criteria = [] } = response.data?.result || {};
+  const questions: FormQuestion[] = asArray(criteria).flatMap((item: any) =>
+    asArray(item.questions).map((question: any) => toQuestion(question, item._id)),
+  );
+  const tabs = toTabs(questions, solution.sections || {});
+  return {
+    id: solution._id,
+    name: solution.name || '',
+    externalId: solution.externalId || '',
+    status: toStatus(solution.status),
+    templateType: solution.templateType === 'project' ? 'project' : 'standalone',
+    tabs,
+    questions: tabs.flatMap(tab => tab.cards.flatMap(card => card.questions)),
+  };
+};
+
+/** Admin: how many LC copies, observations and submissions a change to this form reaches */
+export const getFormImpact = async (formId: string): Promise<FormImpact> => {
+  const response = await api.get(API_ENDPOINTS.FORM_IMPACT(formId));
+  const result = response.data?.result || {};
+  return {
+    childSolutions: result.childSolutions || 0,
+    observations: result.observations || 0,
+    inProgressSubmissions: result.inProgressSubmissions || 0,
+    completedSubmissions: result.completedSubmissions || 0,
+  };
+};
+
+/** Admin: edit a question; samiksha updates the template (and the shared LC copy for standalone forms). Answers already given are not changed. */
+export const editFormQuestion = async (questionId: string, data: FormQuestionUpdate) => {
+  const response = await api.post(API_ENDPOINTS.FORM_EDIT_QUESTION(questionId), data);
+  return response.data;
+};
+
+/** Admin: duplicate a question right after target.afterQuestionId (any tab/card of the form) */
+export const copyFormQuestion = async (questionId: string, criteriaId: string, target: FormCopyTarget) => {
+  const response = await api.post(API_ENDPOINTS.FORM_COPY_QUESTION(questionId), {
+    criteriaId,
+    targetCriteriaId: target.criteriaId,
+    afterQuestionId: target.afterQuestionId,
+  });
+  return response.data;
+};
+
+/** Admin: new order of one card's questions (they keep the card's places in the tab) */
+export const reorderFormQuestions = async (criteriaId: string, questionIds: string[]) => {
+  const response = await api.post(API_ENDPOINTS.FORM_REORDER_QUESTIONS(criteriaId), { questionIds });
   return response.data;
 };
