@@ -45,6 +45,7 @@ export const STATUS = {
   DROPPED_OUT: 'Dropped out',
   GRADUATED: 'Graduated',
   NOT_ELIGIBLE: 'Not Eligible',
+  REASSIGNED: 'Reassigned',
 };
 
 /**

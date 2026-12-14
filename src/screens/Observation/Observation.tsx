@@ -114,8 +114,9 @@ const Observation: React.FC = () => {
                 const alternatePhone = ud?.alternate_phone ?? ud?.alternative_phone ?? ud?.alt_phone ?? mapped?.alternate_phone ?? mapped?.alternative_phone ?? mapped?.alt_phone;
                 setUserData(buildObservationPrefillData({
                   facilitatorName: user?.name,
-                  provinceLabel: user?.province?.label,
-                  siteLabel: user?.site?.label,
+                  // Staff may have no residence set; fall back to the participant's location
+                  provinceLabel: user?.province?.label ?? ud?.province?.label,
+                  siteLabel: user?.site?.label ?? ud?.site?.label,
                   participantName: mapped?.name,
                   nationalIdLabel: ud?.national_id?.label || '',
                   phoneCode: ud?.phone_code,
@@ -147,8 +148,9 @@ const Observation: React.FC = () => {
 
           const preFillData = buildObservationPrefillData({
             facilitatorName: user?.name,
-            provinceLabel: user?.province?.label,
-            siteLabel: user?.site?.label,
+            // Staff may have no residence set; fall back to the participant's location
+            provinceLabel: user?.province?.label ?? ud?.province?.label ?? newData?.province?.label,
+            siteLabel: user?.site?.label ?? ud?.site?.label ?? newData?.site?.label,
             participantName: newData?.name,
             nationalIdLabel: (ud?.national_id?.label || newData?.national_id?.label) || '',
             phoneCode: ud?.phone_code ?? newData?.phone_code,

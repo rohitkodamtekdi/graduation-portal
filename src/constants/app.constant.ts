@@ -9,6 +9,8 @@ export const STATUS = {
   // Must match backend status value exactly (no hidden/leading whitespace)
   DROPOUT: 'DROPPED_OUT',
   GRADUATED: 'GRADUATED',
+  // History marker on a former coach's entry after a reassignment
+  REASSIGNED: 'REASSIGNED',
 };
 
 export const MAX_FILE_SIZE = 5;

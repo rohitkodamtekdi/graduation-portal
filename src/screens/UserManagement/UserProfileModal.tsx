@@ -15,6 +15,8 @@ import { ProfileModalHeader } from './CreateUserForm';
 import {
   mapFormValuesToPayload,
   mapFiltersToOptionsMap,
+  getRoleFlags,
+  getSitesForProvinces,
 } from './CreateUserForm';
 
 interface UserProfileModalProps {
@@ -39,31 +41,27 @@ const resolveRoleInfo = (
   user: any,
   userProfile: any,
 ): { id?: string; title?: string; label?: string } | null => {
-  const nestedCandidates: any[] = [
+  // Every shape that can hold the role, most specific first. The list row can carry a title-only
+  // role (no id), so a candidate that has an id wins over one that does not.
+  const found: Array<{ id?: string; title?: string; label?: string }> = [];
+  const firstRoleOf = (arr: any, nested: boolean) => {
+    if (!Array.isArray(arr) || arr.length === 0) return;
+    const item = nested ? arr[0]?.role : arr[0];
+    if (item && (item.id || item.title || item.label)) found.push(item);
+  };
+
+  [
     user?.user_organizations?.[0]?.roles,
     user?.user_organizations?.[0]?.organization?.roles,
     userProfile?.user_organizations?.[0]?.roles,
     userProfile?.user_organizations?.[0]?.organization?.roles,
-  ];
-  const nestedOrgRoles = nestedCandidates.find(
-    (arr) => Array.isArray(arr) && arr.length > 0,
-  );
-  if (nestedOrgRoles?.[0]?.role) {
-    return nestedOrgRoles[0].role;
-  }
+  ].forEach((arr) => firstRoleOf(arr, true));
 
-  const directCandidates: any[] = [
-    user?.organizations?.[0]?.roles,
-    userProfile?.organizations?.[0]?.roles,
-  ];
-  const directOrgRoles = directCandidates.find(
-    (arr) => Array.isArray(arr) && arr.length > 0,
+  [user?.organizations?.[0]?.roles, userProfile?.organizations?.[0]?.roles].forEach((arr) =>
+    firstRoleOf(arr, false),
   );
-  if (directOrgRoles?.[0] && (directOrgRoles[0].id || directOrgRoles[0].title)) {
-    return directOrgRoles[0];
-  }
 
-  return null;
+  return found.find((r) => r.id) || found[0] || null;
 };
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
@@ -85,6 +83,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const { roles, provinces, genders, organisations, positions, countryCodes } =
     useUserManagementFilters({});
   const [formSites, setFormSites] = useState<any[]>([]);
+  const [allSites, setAllSites] = useState<any[]>([]);
+  useEffect(() => {
+    if (!isOpen) return;
+    getSitesByProvince()
+      .then(res => setAllSites(res.result?.data || []))
+      .catch(() => setAllSites([]));
+  }, [isOpen]);
   // The profile being viewed might hold a role that `roles` doesn't include
   // (e.g. a tenant_admin's own role is intentionally excluded from `roles`,
   // which is scoped to the roles a tenant_admin may assign to *other* users).
@@ -118,10 +123,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     ];
   }, [roles, extraRoleOption]);
 
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const initialValuesRef = useRef<Record<string, string>>({});
+  const initialValuesRef = useRef<Record<string, any>>({});
   const firstNameRef = useRef<any>(null);
 
   useEffect(() => {
@@ -164,11 +169,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const mapUserToFormValues = (
     user: AdminUserManagementData | null,
     userProfile: any | null
-  ): Record<string, string> => {
+  ): Record<string, any> => {
     if (!user) return {};
 
     const resolvedRoleInfo = resolveRoleInfo(user, userProfile);
+    // A role that only carries a title (list rows) is matched to the assignable role of the same title
+    const roleIdByTitle = (rolesRef.current || []).find(
+      (r: any) =>
+        r?.title && resolvedRoleInfo?.title &&
+        String(r.title).toLowerCase() === String(resolvedRoleInfo.title).toLowerCase(),
+    )?.id;
     const roleId = resolvedRoleInfo?.id?.toString() ||
+      roleIdByTitle?.toString() ||
       resolvedRoleInfo?.title ||
       resolvedRoleInfo?.label ||
       (user as any)?.roleId?.toString() ||
@@ -227,6 +239,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       if (fieldName === 'siteId' || fieldName === 'site') {
         keys.push('site', 'siteId', 'sites');
       }
+      if (fieldName === 'workProvinceIds') keys.push('work_provinces');
+      if (fieldName === 'workSiteIds') keys.push('work_sites');
       if (fieldName === 'employee_id' || fieldName === 'employeeId') {
         keys.push('employee_id', 'employeeId', 'emp_id', 'empId');
       }
@@ -287,6 +301,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       return getValueFromObj(raw) || '';
     };
 
+    const getFieldIdList = (fieldName: string): string[] => {
+      const raw = getRawFieldVal(fieldName);
+      if (!raw) return [];
+      return (Array.isArray(raw) ? raw : [raw]).map(getEntityId).filter(Boolean);
+    };
+
     const getFieldIdVal = (fieldName: string): string => {
       const raw = getRawFieldVal(fieldName);
       return getEntityId(raw) || '';
@@ -331,6 +351,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       return (matchedRole?.title || '').toLowerCase();
     })();
 
+    const flags = getRoleFlags(roleTitle);
+    // Legacy staff records (before work_* existed) fall back to their single province;
+    // they also fall back to their single site (sites are now required for supervisors and coaches).
+    let workProvinceIds: string[] = [];
+    let workSiteIds: string[] = [];
+    if (flags.hasWorkScope === 'true') {
+      workProvinceIds = getFieldIdList('workProvinceIds');
+      workSiteIds = getFieldIdList('workSiteIds');
+      if (workProvinceIds.length === 0 && provinceId) workProvinceIds = [provinceId];
+      if (workSiteIds.length === 0 && siteId) workSiteIds = [siteId];
+    }
+
     return {
       name,
       email,
@@ -349,7 +381,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       provinceId,
       siteId,
       location,
-      isParticipant: roleTitle === 'user' ? 'true' : 'false',
+      workProvinceIds,
+      workSiteIds,
+      ...flags,
     };
   };
 
@@ -410,8 +444,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   }, [isOpen, user]);
 
   const optionsMap = useMemo(
-    () =>
-      mapFiltersToOptionsMap({
+    () => ({
+      ...mapFiltersToOptionsMap({
         roles: effectiveRoles,
         genders,
         provinces,
@@ -420,19 +454,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         positions,
         countryCodes,
       }),
+      workSites: getSitesForProvinces(provinces, allSites, values.workProvinceIds).map((s: any) => ({
+        value: s._id,
+        label: s.label,
+      })),
+    }),
     [
       effectiveRoles,
       genders,
       provinces,
       formSites,
+      allSites,
+      values.workProvinceIds,
       organisations,
       positions,
       countryCodes,
     ],
   );
 
-  const handleFieldChange = (name: string, value: string) => {
-    let nextValues: Record<string, string> = {};
+  const handleFieldChange = (name: string, value: any) => {
+    let nextValues: Record<string, any> = {};
     setValues(prev => {
       const updated = { ...prev, [name]: value };
       nextValues = updated;
@@ -453,7 +494,20 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       if (name === 'roleId') {
         const selectedRole = effectiveRoles.find((r: any) => r.id.toString() === value);
         const roleTitle = (selectedRole?.title || '').toLowerCase();
-        updated.isParticipant = roleTitle === 'user' ? 'true' : 'false';
+        Object.assign(updated, getRoleFlags(roleTitle));
+        if (updated.hasWorkScope !== 'true') {
+          updated.workProvinceIds = [];
+          updated.workSiteIds = [];
+        }
+        if (updated.isParticipant !== 'true') {
+          updated.provinceId = '';
+          updated.siteId = '';
+        }
+      }
+
+      if (name === 'workProvinceIds') {
+        const allowed = new Set(getSitesForProvinces(provinces, allSites, value).map((s: any) => s._id));
+        updated.workSiteIds = (prev.workSiteIds || []).filter((id: string) => allowed.has(id));
       }
 
       return updated;
@@ -474,6 +528,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       if (name === 'roleId') {
         delete next.provinceId;
         delete next.siteId;
+        delete next.workProvinceIds;
+        delete next.workSiteIds;
       }
       return next;
     });
@@ -512,7 +568,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
     setIsSubmitting(true);
     try {
-      const payload = mapFormValuesToPayload(values, effectiveRoles);
+      const payload = mapFormValuesToPayload(values, effectiveRoles, allSites, provinces);
       await updateOrgAdminUser(user!.id, payload);
       showAlert(
         'success',

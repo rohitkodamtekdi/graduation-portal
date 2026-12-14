@@ -38,6 +38,8 @@ export interface ValidationRule {
    */
   value?: number | string | string[] | FieldCompareValue | MinLeadTimeValue;
   message: { key: string; fallback?: string };
+  /** Rule only applies when every condition passes (AND) - e.g. required for one role only */
+  when?: VisibleIfCondition[];
 }
 
 export interface VisibleWhenFlag {
@@ -119,6 +121,8 @@ export interface FormField {
   type: FormFieldType;
   label: { key: string; fallback?: string };
   required?: boolean;
+  /** Shows the required asterisk only when every condition passes (pair with `validation[].when`) */
+  requiredWhen?: VisibleIfCondition[];
   placeholder?: { key?: string; fallback?: string };
   /** Plain string for most fields; `string[]` for multiselect/pillmultiselect defaults */
   defaultValue?: string | string[];

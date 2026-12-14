@@ -12,7 +12,8 @@ import FilterButton from '@components/Filter';
 import { TabButton } from '@components/Tabs';
 import DataTable from '@components/DataTable';
 import { useLanguage } from '@contexts/LanguageContext';
-import { useIsTenantAdmin } from '@contexts/AuthContext';
+import { useIsTenantAdmin, useAuth } from '@contexts/AuthContext';
+import { getWorkProvinceIds } from '../../utils/workScope';
 import { useParticipantFilterOptions } from '@constants/ASSIGN_USERS_FILTERS';
 import { getReviewRequestsColumns } from './ReviewRequestsTableConfig';
 import { ReviewRequestsStyles as styles } from './Styles';
@@ -41,6 +42,12 @@ const ReviewRequestsScreen = (): React.JSX.Element => {
   const { t } = useLanguage();
   const { showAlert } = useAlert();
   const isTenantAdmin = useIsTenantAdmin();
+  const { user: currentUser } = useAuth();
+  // Supervisor sees requests only for the provinces they work in (none set = unrestricted)
+  const supervisorProvinceIds = useMemo(
+    () => (isTenantAdmin ? getWorkProvinceIds(currentUser) : []),
+    [isTenantAdmin, currentUser],
+  );
 
   const [activeTab, setActiveTab] = useState<TabKey>('PENDING');
   const [filterValues, setFilterValues] = useState<Record<string, any>>({});
@@ -60,7 +67,16 @@ const ReviewRequestsScreen = (): React.JSX.Element => {
   const { filters: provinceSiteFilters } = useParticipantFilterOptions(
     filterValues.filterByProvince,
     isTenantAdmin,
+    supervisorProvinceIds.length === 1,
+    supervisorProvinceIds,
   );
+
+  // "All Provinces" is not offered when scoped, so pin an explicit in-scope province
+  useEffect(() => {
+    if (supervisorProvinceIds.length > 0 && !supervisorProvinceIds.includes(filterValues.filterByProvince)) {
+      setFilterValues(prev => ({ ...prev, filterByProvince: supervisorProvinceIds[0] }));
+    }
+  }, [supervisorProvinceIds, filterValues.filterByProvince]);
 
   const filterOptions = useMemo(
     () => [

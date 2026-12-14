@@ -414,6 +414,7 @@ function getFieldError(
   if (Array.isArray(rawValue) || (rawValue && typeof rawValue === 'object')) {
     const files = Array.isArray(rawValue) ? rawValue : [rawValue];
     for (const rule of field.validation) {
+      if (rule.when && !isVisibleIf(rule.when, values)) continue;
       const msg = rule.message.fallback;
       if (rule.rule === 'required' && files.length === 0) return msg;
       if (rule.rule === 'minLength' && files.length < Number(rule.value)) return msg;
@@ -440,6 +441,7 @@ function getFieldError(
   const val = String(rawValue ?? '').trim();
 
   for (const rule of field.validation) {
+    if (rule.when && !isVisibleIf(rule.when, values)) continue;
     const err = applyRule(rule, val, values, field.type);
     if (err) return err;
   }
@@ -1042,7 +1044,7 @@ function countRequiredFieldProgress(
     return;
   }
 
-  if (!field.name || !field.required) return;
+  if (!field.name || !(field.required || (field.requiredWhen && isVisibleIf(field.requiredWhen, values)))) return;
   if (!isVisible(field.visibleWhen, values, optionsMap)) return;
   if (!isVisibleIf(field.visibleIf, values)) return;
   if (field.isReadOnly || field.type === FORM_FIELD_TYPES.VIEW) return;
@@ -3232,6 +3234,8 @@ function extractStructuralDeps(field: FormField): FieldStructuralDeps {
     if (f.optionsSource) optionsKeys.add(f.optionsSource);
     if (f.disabledWhen?.field) valueKeys.add(f.disabledWhen.field);
     if (f.dependsOn) valueKeys.add(f.dependsOn);
+    // The required marker ("*") is resolved from requiredWhen inside the field
+    f.requiredWhen?.forEach(c => c?.name && valueKeys.add(c.name));
     if (f.type === FORM_FIELD_TYPES.GROUP && Array.isArray(f.fields)) {
       f.fields.forEach(walk);
     }
@@ -3423,7 +3427,10 @@ const FieldContainer = memo(
                 `admin.users.createUser.${field.label.key}`,
                 field.label.fallback,
               )}
-              <Text ml="$1" color={field.required ? "$red500" : "$blueGray400"} fontSize={"$sm"}>{field.required ? "*" : "(optional)"}</Text>
+              {(() => {
+                const isRequired = !!field.required || (!!field.requiredWhen && isVisibleIf(field.requiredWhen, values));
+                return isRequired ? <Text ml="$1" color="$red500" fontSize={"$sm"}>*</Text> : null;
+              })()}
             </Text>
             {!!field.subTitle && (
               <Text
