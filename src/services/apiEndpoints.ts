@@ -1,4 +1,6 @@
 const prefix = '/api';
+// brac-utility is exposed by nginx at /utility (prefix stripped), and the service serves its routes under /utility/
+const utilityPrefix = '/utility/utility';
 export const API_ENDPOINTS = {
   LOGIN: `${prefix}/user/v1/account/login`,
   ADMIN_LOGIN: `${prefix}/user/v1/admin/login`,
@@ -23,10 +25,10 @@ export const API_ENDPOINTS = {
   PROJECT_TEMPLATES_WITH_TASKS: `${prefix}/project/v1/project/templates/list?taskDetails=true`, // Project templates with their tasks
   // Template Management (admin): edits go through brac-utility, which checks the admin and calls the internal project APIs
   IDP_TEMPLATE_CATEGORIES: `${prefix}/project/v1/library/categories/list?includeInactive=true`, // All categories; inactive too for admin
-  IDP_TEMPLATE_UPDATE_CATEGORY: (categoryId: string) => `${prefix}/brac-utility/v1/templates/updateCategory/${categoryId}`,
-  IDP_TEMPLATE_UPDATE_TASK: (taskId: string) => `${prefix}/brac-utility/v1/templates/updateTask/${taskId}`,
-  IDP_TEMPLATE_CREATE_TASK: (templateId: string) => `${prefix}/brac-utility/v1/templates/createTask/${templateId}`,
-  IDP_TEMPLATE_REORDER_TASKS: (templateId: string) => `${prefix}/brac-utility/v1/templates/reorderTasks/${templateId}`, // tasks + taskSequence
+  IDP_TEMPLATE_UPDATE_CATEGORY: (categoryId: string) => `${utilityPrefix}/v1/templates/updateCategory/${categoryId}`,
+  IDP_TEMPLATE_UPDATE_TASK: (taskId: string) => `${utilityPrefix}/v1/templates/updateTask/${taskId}`,
+  IDP_TEMPLATE_CREATE_TASK: (templateId: string) => `${utilityPrefix}/v1/templates/createTask/${templateId}`,
+  IDP_TEMPLATE_REORDER_TASKS: (templateId: string) => `${utilityPrefix}/v1/templates/reorderTasks/${templateId}`, // tasks + taskSequence
   GET_ENTITY_DETAILS: (id: string) =>
     `${prefix}/entity-management/v1/entities/details/${id}`,
   UPDATE_ENTITY_DETAILS: `${prefix}/project/v1/programUsers/createOrUpdate`,
