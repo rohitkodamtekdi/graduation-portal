@@ -4,6 +4,7 @@ import Select from '@components/ui/Inputs/Select';
 import { Box, HStack, Input, InputField, LucideIcon, Text, Textarea, TextareaInput, VStack } from '@ui';
 import { useLanguage } from '@contexts/LanguageContext';
 import { theme } from '@config/theme';
+import { templateManagementStyles } from './Styles';
 import { PillarProjectTemplate, TaskCreate, TaskSupportType } from '@app-types/templateManagement';
 
 interface AddTaskModalProps {
@@ -98,7 +99,7 @@ const AddTaskModal: React.FC<AddTaskModalProps> = ({
             {t('admin.templates.edit.name')}
             <Text color="$error600"> *</Text>
           </Text>
-          <Input isDisabled={isSaving} isInvalid={showNameError}>
+          <Input {...templateManagementStyles.borderedInput} isDisabled={isSaving} isInvalid={showNameError}>
             <InputField
               value={name}
               maxLength={NAME_MAX_LENGTH}
