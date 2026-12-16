@@ -16,5 +16,15 @@ export const BRAC_UTILITY_ENDPOINTS = {
   IDP_TEMPLATE_UPDATE_TASK: (taskId: string) => utilityUrl(`/templates/updateTask/${taskId}`),
   IDP_TEMPLATE_CREATE_TASK: (templateId: string) => utilityUrl(`/templates/createTask/${templateId}`),
   IDP_TEMPLATE_REORDER_TASKS: (templateId: string) => utilityUrl(`/templates/reorderTasks/${templateId}`), // tasks + taskSequence
+  // Forms and Surveys (admin): observation forms in samiksha, through brac-utility (admin check)
+  // A getter: used as a string, but the variable is only checked when it is read
+  get FORMS_LIST() {
+    return utilityUrl('/templates/formList');
+  },
+  FORM_DETAILS: (formId: string) => utilityUrl(`/templates/formDetails/${formId}`),
+  FORM_IMPACT: (formId: string) => utilityUrl(`/templates/formImpact/${formId}`),
+  FORM_EDIT_QUESTION: (questionId: string) => utilityUrl(`/templates/editQuestion/${questionId}`),
+  FORM_COPY_QUESTION: (questionId: string) => utilityUrl(`/templates/copyQuestion/${questionId}`),
+  FORM_REORDER_QUESTIONS: (criteriaId: string) => utilityUrl(`/templates/reorderQuestions/${criteriaId}`),
   REASSIGN_PARTICIPANTS: () => utilityUrl('/reassignment/start'),
 };
