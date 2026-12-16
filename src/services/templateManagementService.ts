@@ -1,5 +1,6 @@
 import api from './api';
 import { API_ENDPOINTS } from './apiEndpoints';
+import { BRAC_UTILITY_ENDPOINTS } from './bracUtilityEndpoints';
 import offlineStorage from './offlineStorage';
 import { STORAGE_KEYS } from '@constants/STORAGE_KEYS';
 import {
@@ -224,13 +225,13 @@ export const getIdpTemplates = async (): Promise<Template[]> => {
 
 /** Admin: update a pathway or pillar (name, description, status). Applies to new IDPs only. */
 export const updateIdpCategory = async (categoryId: string, data: CategoryUpdate) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_UPDATE_CATEGORY(categoryId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_UPDATE_CATEGORY(categoryId), data);
   return response.data;
 };
 
 /** Admin: update a task (name, description). Applies to new IDPs only. */
 export const updateIdpTask = async (taskId: string, data: TaskUpdate) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_UPDATE_TASK(taskId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_UPDATE_TASK(taskId), data);
   return response.data;
 };
 
@@ -239,7 +240,7 @@ export const updateIdpTask = async (taskId: string, data: TaskUpdate) => {
  * New IDPs follow taskSequence. Applies to new IDPs only.
  */
 export const reorderIdpTasks = async (projectTemplate: PillarProjectTemplate, orderedTasks: TemplateTask[]) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_REORDER_TASKS(projectTemplate.id), {
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_REORDER_TASKS(projectTemplate.id), {
     tasks: [...orderedTasks.map(task => task.taskId), ...projectTemplate.otherTaskIds],
     taskSequence: [...orderedTasks.map(task => task.id), ...projectTemplate.otherTaskSequence],
   });
@@ -248,6 +249,6 @@ export const reorderIdpTasks = async (projectTemplate: PillarProjectTemplate, or
 
 /** Admin: add a task at the end of a project template. Applies to new IDPs only. */
 export const createIdpTask = async (templateId: string, data: TaskCreate) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_CREATE_TASK(templateId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_CREATE_TASK(templateId), data);
   return response.data;
 };
