@@ -1,6 +1,6 @@
 const prefix = '/api';
-// brac-utility is exposed by nginx at /utility (prefix stripped), and the service serves its routes under /utility/
-const utilityPrefix = '/utility/utility';
+// brac-utility is exposed by nginx at /utility (path passed as is), and the service serves its routes under /utility/
+const utilityPrefix = '/utility';
 export const API_ENDPOINTS = {
   LOGIN: `${prefix}/user/v1/account/login`,
   ADMIN_LOGIN: `${prefix}/user/v1/admin/login`,
