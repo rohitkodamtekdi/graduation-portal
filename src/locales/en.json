@@ -2061,6 +2061,108 @@
         "cannotResetFor": "Cannot Reset For:",
         "selfServiceOnly": "Self-Service Only:"
       }
+    },
+    "formsSurveys": {
+      "description": "Configure and manage data collection tools used by Linkage Champions",
+      "tableTitle": "Active Forms and Surveys",
+      "tableDescription": "Core data collection instruments for the GBL program",
+      "noForms": "No forms found",
+      "filters": {
+        "allTypes": "All Types"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "table": {
+        "formName": "Form Name",
+        "lastUpdated": "Last Updated",
+        "status": "Status",
+        "actions": "Actions",
+        "type": "Type",
+        "usedIn": "Used In",
+        "projectsCount": "{{count}} projects",
+        "copiesCount": "{{count}} copies"
+      },
+      "actionMenu": {
+        "view": "View Form",
+        "edit": "Edit",
+        "duplicate": "Duplicate",
+        "viewData": "View Data"
+      },
+      "view": {
+        "backToForms": "Back to Forms",
+        "formPreview": "Form Preview",
+        "formSettings": "Form Settings",
+        "formInformation": "Form Information",
+        "totalSections": "Total Tabs",
+        "sectionsCount": "{{count}} tabs",
+        "answerPlaceholder": "LC enters the answer here",
+        "shownWhen": "Shown when \"{{question}}\" is {{answer}}",
+        "previewHelper": "Questions by tab and card, as the LC sees them. Drag a question to reorder it in its card; use the pencil to edit or the copy icon to duplicate it.",
+        "externalId": "Form ID",
+        "totalQuestions": "Total Questions",
+        "questionsCount": "{{count}} questions",
+        "whereChangesGo": "Where Changes Go",
+        "lcCopies": "LC copies of this form",
+        "observations": "Observations",
+        "inProgressSubmissions": "In-progress submissions",
+        "completedSubmissions": "Completed submissions",
+        "untitledCard": "Untitled card ({{page}})",
+        "dragToReorder": "Drag to reorder"
+      },
+      "loadFailed": "Could not load forms. Please try again.",
+      "templateType": {
+        "project": "Project Form",
+        "standalone": "Standalone Form"
+      },
+      "responseTypes": {
+        "text": "Text",
+        "number": "Number",
+        "radio": "Single Choice",
+        "multiselect": "Multiple Choice",
+        "date": "Date",
+        "slider": "Slider",
+        "matrix": "Repeating Group"
+      },
+      "edit": {
+        "title": "Edit Question",
+        "save": "Save Changes",
+        "questionText": "Question",
+        "secondaryText": "Secondary Text",
+        "options": "Options",
+        "optionsHelper": "Edit, add or remove options. Existing options keep their code because answers are saved with it.",
+        "hint": "Hint",
+        "textRequired": "Question and option labels cannot be empty, and at least one option is needed.",
+        "saved": "Question updated",
+        "saveFailed": "Could not update the question",
+        "addOption": "Add Option",
+        "optionPlaceholder": "Option label",
+        "optionLocked": "Cannot be removed: \"{{question}}\" is shown based on this option.",
+        "required": "Required",
+        "requiredOn": "The LC must answer this question; it cannot be left empty.",
+        "requiredOff": "Optional: the LC can leave this question empty."
+      },
+      "duplicate": {
+        "title": "Duplicate Question",
+        "confirm": "Duplicate",
+        "done": "Question duplicated",
+        "failed": "Could not duplicate the question",
+        "source": "Copy from",
+        "destinationTab": "Destination tab",
+        "destinationCard": "Destination card",
+        "placeBelow": "The copy is added right below the original question.",
+        "placeEnd": "The copy is added at the end of \"{{card}}\".",
+        "conditionDropped": "This question is shown only for a certain answer. In another tab the copy is always shown, without that condition."
+      },
+      "changeScope": {
+        "project": "Changes apply only to projects created from now on. Existing projects and answers already given stay as they are.",
+        "standalone": "Changes apply to new submissions by all LCs. Answers already given stay as they are."
+      },
+      "reorder": {
+        "saved": "Question order saved",
+        "failed": "Could not save the question order"
+      }
     }
   },
   "observation": {

@@ -65,11 +65,111 @@
     "menu": {
       "userManagement": "Gestión de Usuarios",
       "templateManagement": "Gestión de Plantillas",
+      "formsAndSurveysManagement": "Gestión de Formularios y Encuestas",
       "auditLog": "Registro de Auditoría",
       "uploadUsers": "Cargar Usuarios",
       "createUser": "Crear Usuario",
       "main": "Principal",
       "quickActions": "Acciones Rápidas"
+    },
+    "formsSurveys": {
+      "description": "Configure y gestione las herramientas de recopilación de datos que usan los Linkage Champions",
+      "tableTitle": "Formularios y Encuestas Activos",
+      "tableDescription": "Instrumentos principales de recopilación de datos del programa GBL",
+      "noForms": "No se encontraron formularios",
+      "status": {
+        "active": "Activo",
+        "inactive": "Inactivo"
+      },
+      "table": {
+        "formName": "Nombre del Formulario",
+        "lastUpdated": "Última Actualización",
+        "status": "Estado",
+        "actions": "Acciones",
+        "type": "Tipo",
+        "usedIn": "Usado En",
+        "projectsCount": "{{count}} proyectos",
+        "copiesCount": "{{count}} copias"
+      },
+      "actionMenu": {
+        "view": "Ver Formulario",
+        "edit": "Editar",
+        "duplicate": "Duplicar",
+        "viewData": "Ver Datos"
+      },
+      "view": {
+        "backToForms": "Volver a Formularios",
+        "formPreview": "Vista Previa del Formulario",
+        "formSettings": "Configuración del Formulario",
+        "formInformation": "Información del Formulario",
+        "totalSections": "Total de Pestañas",
+        "sectionsCount": "{{count}} pestañas",
+        "answerPlaceholder": "El LC ingresa la respuesta aquí",
+        "shownWhen": "Se muestra cuando \"{{question}}\" es {{answer}}",
+        "previewHelper": "Preguntas por pestaña y tarjeta, tal como las ve el LC. Arrastre una pregunta para reordenarla en su tarjeta; use el lápiz para editarla o el icono de copia para duplicarla.",
+        "externalId": "ID del Formulario",
+        "totalQuestions": "Total de Preguntas",
+        "questionsCount": "{{count}} preguntas",
+        "whereChangesGo": "Dónde se Aplican los Cambios",
+        "lcCopies": "Copias de LC de este formulario",
+        "observations": "Observaciones",
+        "inProgressSubmissions": "Envíos en curso",
+        "completedSubmissions": "Envíos completados",
+        "untitledCard": "Tarjeta sin título ({{page}})",
+        "dragToReorder": "Arrastre para reordenar"
+      },
+      "loadFailed": "No se pudieron cargar los formularios. Inténtelo de nuevo.",
+      "templateType": {
+        "project": "Formulario de Proyecto",
+        "standalone": "Formulario Independiente"
+      },
+      "responseTypes": {
+        "text": "Texto",
+        "number": "Número",
+        "radio": "Opción Única",
+        "multiselect": "Opción Múltiple",
+        "date": "Fecha",
+        "slider": "Deslizador",
+        "matrix": "Grupo Repetible"
+      },
+      "edit": {
+        "title": "Editar Pregunta",
+        "save": "Guardar Cambios",
+        "questionText": "Pregunta",
+        "secondaryText": "Texto Secundario",
+        "options": "Opciones",
+        "optionsHelper": "Edite, agregue o elimine opciones. Las opciones existentes conservan su código porque las respuestas se guardan con él.",
+        "hint": "Pista",
+        "textRequired": "La pregunta y las etiquetas de las opciones no pueden estar vacías, y se necesita al menos una opción.",
+        "saved": "Pregunta actualizada",
+        "saveFailed": "No se pudo actualizar la pregunta",
+        "addOption": "Agregar Opción",
+        "optionPlaceholder": "Etiqueta de la opción",
+        "optionLocked": "No se puede eliminar: \"{{question}}\" se muestra según esta opción.",
+        "required": "Obligatoria",
+        "requiredOn": "El LC debe responder esta pregunta; no puede dejarse vacía.",
+        "requiredOff": "Opcional: el LC puede dejar esta pregunta vacía."
+      },
+      "duplicate": {
+        "title": "Duplicar Pregunta",
+        "confirm": "Duplicar",
+        "done": "Pregunta duplicada",
+        "failed": "No se pudo duplicar la pregunta",
+        "source": "Copiar desde",
+        "destinationTab": "Pestaña de destino",
+        "destinationCard": "Tarjeta de destino",
+        "placeBelow": "La copia se agrega justo debajo de la pregunta original.",
+        "placeEnd": "La copia se agrega al final de \"{{card}}\".",
+        "conditionDropped": "Esta pregunta solo se muestra para una respuesta determinada. En otra pestaña la copia siempre se muestra, sin esa condición."
+      },
+      "changeScope": {
+        "project": "Los cambios solo se aplican a los proyectos creados a partir de ahora. Los proyectos existentes y las respuestas ya dadas no cambian.",
+        "standalone": "Los cambios se aplican a los nuevos envíos de todos los LC. Las respuestas ya dadas no cambian."
+      },
+      "reorder": {
+        "saved": "Orden de preguntas guardado",
+        "failed": "No se pudo guardar el orden de las preguntas"
+      }
     },
     "users": {
       "profileModal": {

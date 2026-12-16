@@ -3,6 +3,7 @@ import api from '../api';
 import { API_ENDPOINTS } from '../apiEndpoints';
 import { getProvincesList, getAllSites } from '../usersService';
 import { toIdpTasksPayload } from '../../utils/supportProvider';
+import { encodeSearchText } from '../../utils/helper';
 import {
   SUPPORT_REQUEST_TABS,
   SUPPORT_OFFERING_TYPE_VALUES,
@@ -264,7 +265,8 @@ export const getSupportRequests = async (
     if (!isDeclined && offeringTab) {
       apiParams.support_offering_type = SUPPORT_OFFERING_TYPE[offeringTab];
     }
-    if (search && search.trim() !== '') apiParams.search = search.trim();
+    // Backend pagination middleware decodes search from base64, so plain text fails validation
+    if (search && search.trim() !== '') apiParams.search = encodeSearchText(search.trim());
     if (province && province !== FILTER_ALL.ALL_PROVINCES) apiParams.provinces = province;
     if (site && site !== FILTER_ALL.ALL_SITES) apiParams.sites = site;
     return apiParams;

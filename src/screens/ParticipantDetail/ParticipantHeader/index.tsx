@@ -55,7 +55,7 @@ const getCategoryData = (categories: any[], data: any[]) => {
       return category._id === item._id
     })
     if (template && !Object.keys(categoryData).length) {
-      categoryData = template
+      categoryData = { ...template, name: category.name || template.name }
     }
   });
 
