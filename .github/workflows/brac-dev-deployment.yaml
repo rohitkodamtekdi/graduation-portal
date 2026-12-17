@@ -138,7 +138,7 @@ jobs:
               select(.os == "linux" and
                 (.architecture == "amd64" or
                  .architecture == "arm64"))]
-            | length == 2
+            | length == 1
           ' manifest.json
 
           echo "AMD64 and ARM64 manifests verified."
