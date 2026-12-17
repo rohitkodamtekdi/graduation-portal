@@ -195,7 +195,6 @@ export const CREATE_USER_FORM_SCHEMA: FormSection[] = [
             zIndex: 999,
             label: { key: 'dob', fallback: 'DOB' },
             placeholder: { fallback: 'DD/MM/YYYY' },
-            valueFormat: 'YYYY_MM_DD',
             displayFormat: 'dateFormat@DD/MM/YYYY',
             validation: [
               { rule: 'required', message: { key: 'errors.dobRequired', fallback: 'Date of birth is required' } },

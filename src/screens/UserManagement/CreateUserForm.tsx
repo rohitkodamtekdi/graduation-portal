@@ -503,11 +503,13 @@ export const mapFormValuesToPayload = (
   const isSupervisorOrLC = ORG_DETAIL_ROLES.includes(roleTitle.toLowerCase());
 
   const payload: any = {
+
     name: values.name?.trim(),
     username: values.username?.trim(),
     email: values.email?.trim(),
     // org_admin users are also added to the mentor list
     roles: roleTitle.toLowerCase() === ROLE_NAMES.ORG_ADMIN ? `${roleTitle},mentor` : roleTitle,
+    dob: values.dob || null,
   };
 
   const flags = getRoleFlags(roleTitle);
@@ -518,9 +520,9 @@ export const mapFormValuesToPayload = (
     payload.work_sites = workSites;
   }
 
-  if (values.dob && values.dob.trim()) {
-    payload.dob = values.dob.replace(/[\/\-]/g, '_');
-  }
+  // if (values.dob && values.dob.trim()) {
+  //   payload.dob = values.dob.replace(/[\/\-]/g, '_');
+  // }
   if (values.gender && values.gender.trim()) {
     payload.gender = values.gender;
   }
