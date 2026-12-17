@@ -7,6 +7,13 @@ const columnTextBase = {
 };
 
 export const templateManagementStyles = {
+    // Same border as the Textarea below it in the modals; the shared Input has no border by default
+    borderedInput: {
+        bg: '$white' as const,
+        borderWidth: 1,
+        borderColor: '$backgroundLight300' as const,
+        borderRadius: '$sm' as const,
+    },
     errorText: {
         fontWeight: '$normal',
         fontSize: '$sm',

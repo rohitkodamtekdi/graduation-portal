@@ -38,6 +38,7 @@ const App = (): React.JSX.Element => {
     if (!requestedTab) return;
     if (requestedTab !== activeTab) {
       setRequestsData([]);
+      setFilters({});
       setActiveTab(requestedTab);
     }
     (navigation as any).setParams({ activeTab: undefined });
@@ -226,6 +227,7 @@ const App = (): React.JSX.Element => {
                 onPress={(key) => {
                   if (key === activeTab) return;
                   setRequestsData([]);
+                  setFilters({});
                   setActiveTab(key);
                 }}
                 _text={styles.tabTextProps}
@@ -238,7 +240,9 @@ const App = (): React.JSX.Element => {
       </Box>
       <Container {...styles.container}>
         <VStack {...styles.screenVStack}>
+          {/* key remounts the filter on tab change so the search box and selects start empty */}
           <FilterButton
+            key={activeTab}
             data={filterOptions}
             onFilterChange={handleFilterChange}
             showClearButton={false}
