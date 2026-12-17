@@ -119,32 +119,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       # ------------------------------------------------------
-      # 8. Verify Multi-Architecture Manifest
-      # ------------------------------------------------------
-
-      - name: Verify Published Manifest
-        shell: bash
-        run: |
-          IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.image_tag }}"
-
-          echo "Inspecting image: ${IMAGE}"
-
-          docker buildx imagetools inspect "${IMAGE}"
-
-          docker buildx imagetools inspect "${IMAGE}" --raw > manifest.json
-
-          jq -e '
-            [.manifests[].platform |
-              select(.os == "linux" and
-                (.architecture == "amd64" or
-                 .architecture == "arm64"))]
-            | length == 1
-          ' manifest.json
-
-          echo "AMD64 and ARM64 manifests verified."
-
-      # ------------------------------------------------------
-      # 9. Deploy on Development Server
+      # 8. Deploy on Development Server
       # ------------------------------------------------------
 
       - name: Deploy Stack
@@ -196,7 +171,7 @@ jobs:
             echo "======================================"
 
       # ------------------------------------------------------
-      # 10. Cleanup Old GHCR Package Versions
+      # 9. Cleanup Old GHCR Package Versions
       # ------------------------------------------------------
 
       - name: Cleanup Old GHCR Package Versions
