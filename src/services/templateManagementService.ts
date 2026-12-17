@@ -1,5 +1,6 @@
 import api from './api';
 import { API_ENDPOINTS } from './apiEndpoints';
+import { BRAC_UTILITY_ENDPOINTS } from './bracUtilityEndpoints';
 import offlineStorage from './offlineStorage';
 import { STORAGE_KEYS } from '@constants/STORAGE_KEYS';
 import {
@@ -232,13 +233,13 @@ export const getIdpTemplates = async (): Promise<Template[]> => {
 
 /** Admin: update a pathway or pillar (name, description, status). Applies to new IDPs only. */
 export const updateIdpCategory = async (categoryId: string, data: CategoryUpdate) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_UPDATE_CATEGORY(categoryId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_UPDATE_CATEGORY(categoryId), data);
   return response.data;
 };
 
 /** Admin: update a task (name, description). Applies to new IDPs only. */
 export const updateIdpTask = async (taskId: string, data: TaskUpdate) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_UPDATE_TASK(taskId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_UPDATE_TASK(taskId), data);
   return response.data;
 };
 
@@ -247,7 +248,7 @@ export const updateIdpTask = async (taskId: string, data: TaskUpdate) => {
  * New IDPs follow taskSequence. Applies to new IDPs only.
  */
 export const reorderIdpTasks = async (projectTemplate: PillarProjectTemplate, orderedTasks: TemplateTask[]) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_REORDER_TASKS(projectTemplate.id), {
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_REORDER_TASKS(projectTemplate.id), {
     tasks: [...orderedTasks.map(task => task.taskId), ...projectTemplate.otherTaskIds],
     taskSequence: [...orderedTasks.map(task => task.id), ...projectTemplate.otherTaskSequence],
   });
@@ -256,7 +257,7 @@ export const reorderIdpTasks = async (projectTemplate: PillarProjectTemplate, or
 
 /** Admin: add a task at the end of a project template. Applies to new IDPs only. */
 export const createIdpTask = async (templateId: string, data: TaskCreate) => {
-  const response = await api.post(API_ENDPOINTS.IDP_TEMPLATE_CREATE_TASK(templateId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_CREATE_TASK(templateId), data);
   return response.data;
 };
 
@@ -267,7 +268,7 @@ const FORMS_PAGE_SIZE = 100;
 export const getForms = async (): Promise<FormListItem[]> => {
   const all: any[] = [];
   for (let page = 1; page <= MAX_TEMPLATE_PAGES; page++) {
-    const response = await api.get(`${API_ENDPOINTS.FORMS_LIST}?page=${page}&limit=${FORMS_PAGE_SIZE}`);
+    const response = await api.get(`${BRAC_UTILITY_ENDPOINTS.FORMS_LIST}?page=${page}&limit=${FORMS_PAGE_SIZE}`);
     const batch = asArray(response.data?.result?.data);
     all.push(...batch);
     if (batch.length < FORMS_PAGE_SIZE) break;
@@ -335,7 +336,7 @@ const toTabs = (questions: FormQuestion[], sectionNames: Record<string, string>)
 
 /** Admin: one form with its tabs, cards and questions, in the order the LC sees them */
 export const getFormDetails = async (formId: string): Promise<FormDetails> => {
-  const response = await api.get(API_ENDPOINTS.FORM_DETAILS(formId));
+  const response = await api.get(BRAC_UTILITY_ENDPOINTS.FORM_DETAILS(formId));
   const { solution = {}, criteria = [] } = response.data?.result || {};
   const questions: FormQuestion[] = asArray(criteria).flatMap((item: any) =>
     asArray(item.questions).map((question: any) => toQuestion(question, item._id)),
@@ -354,7 +355,7 @@ export const getFormDetails = async (formId: string): Promise<FormDetails> => {
 
 /** Admin: how many LC copies, observations and submissions a change to this form reaches */
 export const getFormImpact = async (formId: string): Promise<FormImpact> => {
-  const response = await api.get(API_ENDPOINTS.FORM_IMPACT(formId));
+  const response = await api.get(BRAC_UTILITY_ENDPOINTS.FORM_IMPACT(formId));
   const result = response.data?.result || {};
   return {
     childSolutions: result.childSolutions || 0,
@@ -366,13 +367,13 @@ export const getFormImpact = async (formId: string): Promise<FormImpact> => {
 
 /** Admin: edit a question; samiksha updates the template (and the shared LC copy for standalone forms). Answers already given are not changed. */
 export const editFormQuestion = async (questionId: string, data: FormQuestionUpdate) => {
-  const response = await api.post(API_ENDPOINTS.FORM_EDIT_QUESTION(questionId), data);
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.FORM_EDIT_QUESTION(questionId), data);
   return response.data;
 };
 
 /** Admin: duplicate a question right after target.afterQuestionId (any tab/card of the form) */
 export const copyFormQuestion = async (questionId: string, criteriaId: string, target: FormCopyTarget) => {
-  const response = await api.post(API_ENDPOINTS.FORM_COPY_QUESTION(questionId), {
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.FORM_COPY_QUESTION(questionId), {
     criteriaId,
     targetCriteriaId: target.criteriaId,
     afterQuestionId: target.afterQuestionId,
@@ -382,6 +383,6 @@ export const copyFormQuestion = async (questionId: string, criteriaId: string, t
 
 /** Admin: new order of one card's questions (they keep the card's places in the tab) */
 export const reorderFormQuestions = async (criteriaId: string, questionIds: string[]) => {
-  const response = await api.post(API_ENDPOINTS.FORM_REORDER_QUESTIONS(criteriaId), { questionIds });
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.FORM_REORDER_QUESTIONS(criteriaId), { questionIds });
   return response.data;
 };

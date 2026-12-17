@@ -8,6 +8,7 @@ import type { UserSearchResponse } from '@app-types/Users';
 import axios from 'axios';
 import api, { getToken } from './api';
 import { API_ENDPOINTS } from './apiEndpoints';
+import { BRAC_UTILITY_ENDPOINTS } from './bracUtilityEndpoints';
 
 // Type declaration for process.env (injected by webpack DefinePlugin on web, available in React Native)
 declare const process: {
@@ -445,14 +446,12 @@ export const reassignParticipants = async (payload: {
 }): Promise<ReassignParticipantsResult> => {
   const sources = new Set(payload.participants.map((p) => p.sourceLcId));
   const common = sources.size === 1 ? [...sources][0] : undefined;
-  // @ts-ignore - process.env is injected by webpack DefinePlugin on web (literal `process.env.NAME` only)
-  const baseURL = (process.env.BRAC_UTILITY_API_BASE_URL || '').trim().replace(/\/$/, '');
-  if (!baseURL) throw new Error('BRAC_UTILITY_API_BASE_URL is not configured. Add it to your .env file.');
+  const url = BRAC_UTILITY_ENDPOINTS.REASSIGN_PARTICIPANTS();
   const token = await getToken();
   // brac-utility-service is called directly (not through the interface service / gateway)
   let response;
   try {
-    response = await axios.post<any>(`${baseURL}/brac-utility/v1/reassignment/start`, {
+    response = await axios.post<any>(url, {
     ...(common ? { sourceLcId: common } : {}),
     targetLcId: payload.targetLcId,
     reason: payload.reason,

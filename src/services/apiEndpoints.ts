@@ -1,6 +1,4 @@
 const prefix = '/api';
-// brac-utility path prefix, set per environment by how its nginx forwards /utility
-const utilityPrefix = process.env.UTILITY_API_PREFIX || '';
 export const API_ENDPOINTS = {
   LOGIN: `${prefix}/user/v1/account/login`,
   ADMIN_LOGIN: `${prefix}/user/v1/admin/login`,
@@ -23,19 +21,8 @@ export const API_ENDPOINTS = {
   ENTITY_DETAILS: `${prefix}/entity-management/v1/entities/details`,
   PROJECT_CATEGORIES_LIST: `${prefix}/project/v1/library/categories/list?parentId=null&keywords=idp&getChildren=true`,
   PROJECT_TEMPLATES_WITH_TASKS: `${prefix}/project/v1/project/templates/list?taskDetails=true`, // Project templates with their tasks
-  // Template Management (admin): edits go through brac-utility, which checks the admin and calls the internal project APIs
+  // Template Management (admin): edits are in bracUtilityEndpoints.ts
   IDP_TEMPLATE_CATEGORIES: `${prefix}/project/v1/library/categories/list?includeInactive=true`, // All categories; inactive too for admin
-  IDP_TEMPLATE_UPDATE_CATEGORY: (categoryId: string) => `${utilityPrefix}/v1/templates/updateCategory/${categoryId}`,
-  IDP_TEMPLATE_UPDATE_TASK: (taskId: string) => `${utilityPrefix}/v1/templates/updateTask/${taskId}`,
-  IDP_TEMPLATE_CREATE_TASK: (templateId: string) => `${utilityPrefix}/v1/templates/createTask/${templateId}`,
-  IDP_TEMPLATE_REORDER_TASKS: (templateId: string) => `${utilityPrefix}/v1/templates/reorderTasks/${templateId}`, // tasks + taskSequence
-  // Forms and Surveys (admin): observation forms in samiksha, through brac-utility (admin check)
-  FORMS_LIST: `${utilityPrefix}/v1/templates/formList`,
-  FORM_DETAILS: (formId: string) => `${utilityPrefix}/v1/templates/formDetails/${formId}`,
-  FORM_IMPACT: (formId: string) => `${utilityPrefix}/v1/templates/formImpact/${formId}`,
-  FORM_EDIT_QUESTION: (questionId: string) => `${utilityPrefix}/v1/templates/editQuestion/${questionId}`,
-  FORM_COPY_QUESTION: (questionId: string) => `${utilityPrefix}/v1/templates/copyQuestion/${questionId}`,
-  FORM_REORDER_QUESTIONS: (criteriaId: string) => `${utilityPrefix}/v1/templates/reorderQuestions/${criteriaId}`,
   GET_ENTITY_DETAILS: (id: string) =>
     `${prefix}/entity-management/v1/entities/details/${id}`,
   UPDATE_ENTITY_DETAILS: `${prefix}/project/v1/programUsers/createOrUpdate`,
