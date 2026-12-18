@@ -4,10 +4,21 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Box, Button, HStack, Pressable, Text, VStack, LucideIcon, Spinner, useAlert } from '@ui';
 import { useLanguage } from '@contexts/LanguageContext';
 import { usePlatform } from '@utils/platform';
+import Modal from '@components/ui/Modal';
 import { theme } from '@config/theme';
-import { PillarProjectTemplate, TaskCreate, TemplatePillar, TemplateSubCategory, TemplateTask } from '@app-types/templateManagement';
+import {
+  DEFAULT_ADMIN_SETTINGS,
+  PillarProjectTemplate,
+  TaskCreate,
+  TemplatePillar,
+  AdminSettings,
+  TemplateSubCategory,
+  TemplateTask,
+} from '@app-types/templateManagement';
 import {
   createIdpTask,
+  deleteIdpTask,
+  getAdminSettings,
   reorderIdpTasks,
   updateIdpCategory,
   updateIdpTask,
@@ -26,9 +37,13 @@ type EditTarget =
   | { kind: 'pathway' | 'pillar' | 'category'; id: string; values: EditableValues }
   | { kind: 'task'; id: string; values: EditableValues; isShared: boolean };
 
-const EditIconButton: React.FC<{ onPress: () => void; label: string }> = ({ onPress, label }) => (
+const EditIconButton: React.FC<{
+  onPress: () => void;
+  label: string;
+  icon?: React.ComponentProps<typeof LucideIcon>['name'];
+}> = ({ onPress, label, icon = 'Pencil' }) => (
   <Pressable {...styles.editButton} onPress={onPress} accessibilityLabel={label}>
-    <LucideIcon name="Pencil" size={16} color={theme.tokens.colors.textMutedForeground} />
+    <LucideIcon name={icon} size={16} color={theme.tokens.colors.textMutedForeground} />
   </Pressable>
 );
 
@@ -118,11 +133,12 @@ const DraggableTaskRow: React.FC<
 const PillarTasksTable: React.FC<{
   pillar: TemplatePillar;
   isMobile: boolean;
-  onEditTask: (task: TemplateTask) => void;
+  onEditTask?: (task: TemplateTask) => void;
+  onDeleteTask?: (task: TemplateTask) => void;
   /** Saves the new order of one project template's tasks; returns false when it failed */
   onReorder: (projectTemplate: PillarProjectTemplate, orderedTasks: TemplateTask[]) => Promise<boolean>;
   onCrossTemplateMove: () => void;
-}> = ({ pillar, isMobile, onEditTask, onReorder, onCrossTemplateMove }) => {
+}> = ({ pillar, isMobile, onEditTask, onDeleteTask, onReorder, onCrossTemplateMove }) => {
   const { t } = useLanguage();
   // Local order so a dropped row moves at once; reset whenever fresh data arrives
   const [tasks, setTasks] = useState<TemplateTask[]>(pillar.tasks);
@@ -204,9 +220,18 @@ const PillarTasksTable: React.FC<{
             <Text {...styles.label} mt="$0.5">{task.id}</Text>
           </VStack>
           <Text {...styles.value} {...TASK_TABLE_COLUMNS.description}>{task.description || EMPTY_VALUE}</Text>
-          <Box {...TASK_TABLE_COLUMNS.actions}>
-            <EditIconButton onPress={() => onEditTask(task)} label={t('admin.templates.edit.editTask')} />
-          </Box>
+          <HStack {...TASK_TABLE_COLUMNS.actions}>
+            {onEditTask && (
+              <EditIconButton onPress={() => onEditTask(task)} label={t('admin.templates.edit.editTask')} />
+            )}
+            {onDeleteTask && (
+              <EditIconButton
+                icon="Trash2"
+                onPress={() => onDeleteTask(task)}
+                label={t('admin.templates.deleteTask.title')}
+              />
+            )}
+          </HStack>
         </DraggableTaskRow>
       ))}
     </VStack>
@@ -218,6 +243,72 @@ const PillarTasksTable: React.FC<{
     </ScrollView>
   ) : (
     table
+  );
+};
+
+// A task is removed from its project template's list; the last task of a list stays
+const DeleteTaskModal: React.FC<{
+  task: TemplateTask;
+  isLastTask: boolean;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+}> = ({ task, isLastTask, onClose, onConfirm }) => {
+  const { t } = useLanguage();
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      await onConfirm();
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const warningKey = isLastTask
+    ? 'admin.templates.deleteTask.lastTask'
+    : task.isShared
+      ? 'admin.templates.deleteTask.sharedWarning'
+      : undefined;
+
+  return (
+    <Modal
+      isOpen
+      onClose={isDeleting ? () => {} : onClose}
+      size="md"
+      headerIcon={<LucideIcon name="Trash2" size={20} color={theme.tokens.colors.error600} />}
+      headerTitle={t('admin.templates.deleteTask.title')}
+      showCloseButton
+      cancelButtonText={t('common.cancel')}
+      confirmButtonText={isLastTask ? undefined : t('admin.templates.deleteTask.confirm')}
+      confirmButtonColor={theme.tokens.colors.error600}
+      confirmLoading={isDeleting}
+      onCancel={onClose}
+      onConfirm={isLastTask ? undefined : handleConfirm}
+    >
+      <VStack space="md">
+        <VStack>
+          <Text {...styles.taskName}>{task.name}</Text>
+          <Text {...styles.label} mt="$0.5">{task.id}</Text>
+        </VStack>
+        {!isLastTask && (
+          <>
+            <Text {...styles.value}>{t('admin.templates.deleteTask.message')}</Text>
+            <Text {...styles.label}>{t('admin.templates.deleteTask.newIdpsOnlyNote')}</Text>
+          </>
+        )}
+        {warningKey && (
+          <Box bg="$warning50" borderWidth={1} borderColor="$warning200" borderRadius="$lg" p="$3">
+            <HStack space="sm" alignItems="flex-start">
+              <LucideIcon name="AlertTriangle" size={16} color="$warning600" />
+              <Text flex={1} fontSize="$xs" color="$warning700">
+                {t(warningKey)}
+              </Text>
+            </HStack>
+          </Box>
+        )}
+      </VStack>
+    </Modal>
   );
 };
 
@@ -234,6 +325,15 @@ const TemplateDetailScreen = () => {
   const [pillarTabs, setPillarTabs] = useState<Record<string, PillarTab>>({});
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [addTaskPillar, setAddTaskPillar] = useState<TemplatePillar | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ pillar: TemplatePillar; task: TemplateTask } | null>(null);
+  // Task actions stay hidden until Settings load; the utility service blocks a turned-off action anyway
+  const [settings, setSettings] = useState<AdminSettings | null>(null);
+
+  useEffect(() => {
+    getAdminSettings()
+      .then(setSettings)
+      .catch(() => setSettings(DEFAULT_ADMIN_SETTINGS));
+  }, []);
 
   const goBack = () => {
     // @ts-ignore - route names are not typed for admin screens
@@ -293,6 +393,27 @@ const TemplateDetailScreen = () => {
     } catch (err: any) {
       showAlert('error', err?.response?.data?.message || t('admin.templates.detail.orderSaveFailed'));
       return false;
+    }
+  };
+
+  const deleteContext = deleteTarget && {
+    projectTemplate: deleteTarget.pillar.projectTemplates.find(
+      projectTemplate => projectTemplate.id === deleteTarget.task.projectTemplateId,
+    ),
+    remainingTasks: deleteTarget.pillar.tasks.filter(
+      task => task.projectTemplateId === deleteTarget.task.projectTemplateId && task.taskId !== deleteTarget.task.taskId,
+    ),
+  };
+
+  const handleDeleteTask = async () => {
+    if (!deleteTarget || !deleteContext?.projectTemplate) return;
+    try {
+      await deleteIdpTask(deleteContext.projectTemplate, deleteContext.remainingTasks, deleteTarget.task);
+      showAlert('success', t('admin.templates.deleteTask.deleted'));
+      setDeleteTarget(null);
+      reload();
+    } catch (err: any) {
+      showAlert('error', err?.response?.data?.message || t('admin.templates.deleteTask.deleteFailed'));
     }
   };
 
@@ -500,7 +621,7 @@ const TemplateDetailScreen = () => {
                     />
                   ) : (
                     <VStack>
-                      {pillar.projectTemplates.length > 0 && (
+                      {settings?.canAddTask && pillar.projectTemplates.length > 0 && (
                         <Button {...styles.addTaskButton} onPress={() => setAddTaskPillar(pillar)}>
                           <HStack space="xs" alignItems="center">
                             <LucideIcon name="Plus" size={16} color={theme.tokens.colors.textForeground} />
@@ -511,14 +632,18 @@ const TemplateDetailScreen = () => {
                       <PillarTasksTable
                         pillar={pillar}
                         isMobile={isMobile}
-                        onEditTask={task =>
-                          setEditTarget({
-                            kind: 'task',
-                            id: task.taskId,
-                            values: { name: task.name, description: task.description },
-                            isShared: task.isShared,
-                          })
+                        onEditTask={
+                          settings?.canEditTask
+                            ? task =>
+                                setEditTarget({
+                                  kind: 'task',
+                                  id: task.taskId,
+                                  values: { name: task.name, description: task.description },
+                                  isShared: task.isShared,
+                                })
+                            : undefined
                         }
+                        onDeleteTask={settings?.canDeleteTask ? task => setDeleteTarget({ pillar, task }) : undefined}
                         onReorder={handleReorder}
                         onCrossTemplateMove={() => showAlert('info', t('admin.templates.detail.reorderSameListOnly'))}
                       />
@@ -560,6 +685,15 @@ const TemplateDetailScreen = () => {
           showDescription={modalProps.showDescription}
           warningKey={modalProps.warningKey}
           onSave={handleSave}
+        />
+      )}
+
+      {deleteTarget && deleteContext && (
+        <DeleteTaskModal
+          task={deleteTarget.task}
+          isLastTask={!deleteContext.projectTemplate || deleteContext.remainingTasks.length === 0}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleDeleteTask}
         />
       )}
 

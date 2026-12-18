@@ -16,6 +16,14 @@ export const BRAC_UTILITY_ENDPOINTS = {
   IDP_TEMPLATE_UPDATE_TASK: (taskId: string) => utilityUrl(`/templates/updateTask/${taskId}`),
   IDP_TEMPLATE_CREATE_TASK: (templateId: string) => utilityUrl(`/templates/createTask/${templateId}`),
   IDP_TEMPLATE_REORDER_TASKS: (templateId: string) => utilityUrl(`/templates/reorderTasks/${templateId}`), // tasks + taskSequence
+  IDP_TEMPLATE_DELETE_TASK: (templateId: string) => utilityUrl(`/templates/deleteTask/${templateId}`), // tasks + taskSequence without the task
+  // Admin Settings: what admins may do in Template Management and Forms and Surveys
+  get ADMIN_SETTINGS() {
+    return utilityUrl('/templates/settings');
+  },
+  get ADMIN_UPDATE_SETTINGS() {
+    return utilityUrl('/templates/updateSettings');
+  },
   // Forms and Surveys (admin): observation forms in samiksha, through brac-utility (admin check)
   // A getter: used as a string, but the variable is only checked when it is read
   get FORMS_LIST() {
@@ -26,5 +34,6 @@ export const BRAC_UTILITY_ENDPOINTS = {
   FORM_EDIT_QUESTION: (questionId: string) => utilityUrl(`/templates/editQuestion/${questionId}`),
   FORM_COPY_QUESTION: (questionId: string) => utilityUrl(`/templates/copyQuestion/${questionId}`),
   FORM_REORDER_QUESTIONS: (criteriaId: string) => utilityUrl(`/templates/reorderQuestions/${criteriaId}`),
+  FORM_DELETE_QUESTION: (questionId: string) => utilityUrl(`/templates/deleteQuestion/${questionId}`),
   REASSIGN_PARTICIPANTS: () => utilityUrl('/reassignment/start'),
 };

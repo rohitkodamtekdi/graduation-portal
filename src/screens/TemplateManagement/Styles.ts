@@ -55,9 +55,18 @@ export const templateManagementStyles = {
         bg: '$textMutedForeground' as const,
     },
     // Column Text Styles - using base style with color overrides
+    templateNameLink: {
+        alignSelf: 'flex-start' as const,
+        $web: { cursor: 'pointer' as const },
+    },
     templateNameText: {
         ...columnTextBase,
         color: '$textForeground' as const,
+        fontWeight: '$medium' as const,
+    },
+    templateNameTextHovered: {
+        color: '$primary500' as const,
+        textDecorationLine: 'underline' as const,
     },
     creatorText: {
         ...columnTextBase,

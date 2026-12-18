@@ -15,6 +15,7 @@ import {
   FormTab,
   PillarProjectTemplate,
   TaskCreate,
+  AdminSettings,
   TaskUpdate,
   Template,
   TemplatePillar,
@@ -177,6 +178,7 @@ export const getIdpTemplates = async (): Promise<Template[]> => {
         projectTemplate: projectTemplate.title || '',
         projectTemplateId: projectTemplate._id,
         isShared: (pathwaysByTemplate.get(projectTemplate._id)?.size || 0) > 1,
+        childTaskIds: asArray(task.children).map((child: any) => child?._id).filter(Boolean),
       }));
 
   const built = pillarsByPathway.map(({ pathway, pillars }) => {
@@ -247,12 +249,47 @@ export const updateIdpTask = async (taskId: string, data: TaskUpdate) => {
  * Admin: save a new task order for a project template (saved by the existing template update API).
  * New IDPs follow taskSequence. Applies to new IDPs only.
  */
+const taskList = (projectTemplate: PillarProjectTemplate, orderedTasks: TemplateTask[], droppedTaskIds: string[] = []) => ({
+  tasks: [
+    ...orderedTasks.map(task => task.taskId),
+    ...projectTemplate.otherTaskIds.filter(id => !droppedTaskIds.includes(id)),
+  ],
+  taskSequence: [...orderedTasks.map(task => task.id), ...projectTemplate.otherTaskSequence],
+});
+
 export const reorderIdpTasks = async (projectTemplate: PillarProjectTemplate, orderedTasks: TemplateTask[]) => {
-  const response = await api.post(BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_REORDER_TASKS(projectTemplate.id), {
-    tasks: [...orderedTasks.map(task => task.taskId), ...projectTemplate.otherTaskIds],
-    taskSequence: [...orderedTasks.map(task => task.id), ...projectTemplate.otherTaskSequence],
-  });
+  const response = await api.post(
+    BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_REORDER_TASKS(projectTemplate.id),
+    taskList(projectTemplate, orderedTasks),
+  );
   return response.data;
+};
+
+/**
+ * Admin: delete a task (and its sub-tasks) by saving the template's task list without it.
+ * The task document stays; only new IDPs leave it out.
+ */
+export const deleteIdpTask = async (
+  projectTemplate: PillarProjectTemplate,
+  remainingTasks: TemplateTask[],
+  task: TemplateTask,
+) => {
+  const response = await api.post(
+    BRAC_UTILITY_ENDPOINTS.IDP_TEMPLATE_DELETE_TASK(projectTemplate.id),
+    taskList(projectTemplate, remainingTasks, task.childTaskIds),
+  );
+  return response.data;
+};
+
+/** Admin Settings: which Template Management and Forms and Surveys actions are allowed (all on until turned off) */
+export const getAdminSettings = async (): Promise<AdminSettings> => {
+  const response = await api.get(BRAC_UTILITY_ENDPOINTS.ADMIN_SETTINGS);
+  return response.data?.result;
+};
+
+export const updateAdminSettings = async (changes: Partial<AdminSettings>): Promise<AdminSettings> => {
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.ADMIN_UPDATE_SETTINGS, changes);
+  return response.data?.result;
 };
 
 /** Admin: add a task at the end of a project template. Applies to new IDPs only. */
@@ -384,5 +421,11 @@ export const copyFormQuestion = async (questionId: string, criteriaId: string, t
 /** Admin: new order of one card's questions (they keep the card's places in the tab) */
 export const reorderFormQuestions = async (criteriaId: string, questionIds: string[]) => {
   const response = await api.post(BRAC_UTILITY_ENDPOINTS.FORM_REORDER_QUESTIONS(criteriaId), { questionIds });
+  return response.data;
+};
+
+/** Admin: delete a question from the template (and the shared LC copy for standalone forms) */
+export const deleteFormQuestion = async (questionId: string) => {
+  const response = await api.post(BRAC_UTILITY_ENDPOINTS.FORM_DELETE_QUESTION(questionId));
   return response.data;
 };

@@ -19,6 +19,8 @@ export interface TemplateTask {
   projectTemplateId: string;
   /** True when the task's project template is used by more than one pathway */
   isShared: boolean;
+  /** Sub-task _ids, removed from the template together with the task */
+  childTaskIds: string[];
 }
 
 /**
@@ -84,6 +86,32 @@ export interface PillarProjectTemplate {
 
 /** '' = plain task; the others make the task schedulable in the LC's IDP */
 export type TaskSupportType = '' | 'training' | 'additional_service' | 'asset';
+
+/** Admin Settings: which Template Management and Forms and Surveys actions are allowed (all on by default) */
+export interface AdminSettings {
+  canAddTask: boolean;
+  canEditTask: boolean;
+  canDeleteTask: boolean;
+  canEditQuestion: boolean;
+  canDuplicateQuestion: boolean;
+  canDeleteQuestion: boolean;
+  /** Options of multiple choice questions, changed while editing a question */
+  canAddOption: boolean;
+  canEditOption: boolean;
+  canDeleteOption: boolean;
+}
+
+export const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
+  canAddTask: true,
+  canEditTask: true,
+  canDeleteTask: true,
+  canEditQuestion: true,
+  canDuplicateQuestion: true,
+  canDeleteQuestion: true,
+  canAddOption: true,
+  canEditOption: true,
+  canDeleteOption: true,
+};
 
 export interface TaskCreate {
   name: string;

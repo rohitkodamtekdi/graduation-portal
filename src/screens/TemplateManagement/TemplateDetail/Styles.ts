@@ -220,7 +220,7 @@ export const TASK_TABLE_COLUMNS = {
   number: { width: 40 },
   name: { flex: 1.5, minWidth: 180 },
   description: { flex: 2, minWidth: 220 },
-  actions: { width: 40, alignItems: 'center' as const },
+  actions: { width: 72, alignItems: 'center' as const, justifyContent: 'flex-end' as const },
 };
 
-export const TASK_TABLE_MIN_WIDTH = 570;
+export const TASK_TABLE_MIN_WIDTH = 602;

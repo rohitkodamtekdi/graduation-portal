@@ -1,14 +1,10 @@
-import React from 'react';
-import { HStack, Text, Pressable, VStack } from '@ui';
+import React, { useState } from 'react';
+import { HStack, Text, Pressable } from '@ui';
 import { ColumnDef } from '@app-types/components';
 import { TYPOGRAPHY } from '@constants/TYPOGRAPHY';
-import { LucideIcon, Menu } from '@ui';
 import { useLanguage } from '@contexts/LanguageContext';
-import { theme } from '@config/theme';
 // import { Template } from '@constants/TEMPLATE_MANAGEMENT_MOCK_DATA';
 import { Template } from '@app-types/templateManagement';
-import { styles as dataTableStyles } from '@components/DataTable/Styles';
-import { MenuItemData } from '@components/ui/Menu';
 import { templateManagementStyles as styles } from './Styles';
 
 /**
@@ -39,68 +35,31 @@ export interface TemplateActionHandlers {
 }
 
 /**
- * Custom trigger for actions menu
- */
-const getCustomTrigger = (triggerProps: any) => (
-  <Pressable {...triggerProps} {...dataTableStyles.customTrigger}>
-    <LucideIcon
-      name="MoreVertical"
-      size={20}
-      color={theme.tokens.colors.textForeground}
-    />
-  </Pressable>
-);
-
-/**
- * Get Template Menu Items
- */
-const TEMPLATE_MENU_ITEMS: MenuItemData[] = [
-  {
-    key: 'view',
-    label: 'admin.templates.actionMenu.view',
-    textValue: 'View',
-    iconName: 'Eye',
-    iconColor: theme.tokens.colors.textMutedForeground,
-    iconSizeValue: 16,
-  },
-];
-
-/**
- * Actions Column Component
- */
-const ActionsColumn: React.FC<{ template: Template; handlers: TemplateActionHandlers }> = ({
-  template,
-  handlers,
-}) => {
-  const handleMenuSelect = (key: string) => {
-    if (key === 'view') {
-      handlers.onView(template);
-    }
-  };
-
-  const menuItems = TEMPLATE_MENU_ITEMS;
-
-  return (
-    <Menu
-      items={menuItems}
-      placement="bottom right"
-      offset={5}
-      trigger={getCustomTrigger}
-      onSelect={handleMenuSelect}
-    />
-  );
-};
-
-/**
  * Template Name Cell Component
  */
-const TemplateNameCell: React.FC<{ template: Template }> = ({ template }) => (
-  <VStack space="xs">
-    <Text {...TYPOGRAPHY.paragraph} {...styles.templateNameText}>
-      {template.templateName}
-    </Text>
-  </VStack>
-);
+const TemplateNameCell: React.FC<{ template: Template; onView: (template: Template) => void }> = ({
+  template,
+  onView,
+}) => {
+  const [isHovered, setIsHovered] = useState(false);
+
+  return (
+    <Pressable
+      {...styles.templateNameLink}
+      onPress={() => onView(template)}
+      onHoverIn={() => setIsHovered(true)}
+      onHoverOut={() => setIsHovered(false)}
+    >
+      <Text
+        {...TYPOGRAPHY.paragraph}
+        {...styles.templateNameText}
+        {...(isHovered ? styles.templateNameTextHovered : {})}
+      >
+        {template.templateName}
+      </Text>
+    </Pressable>
+  );
+};
 
 /**
  * Tasks Cell Component
@@ -123,7 +82,7 @@ export const getTemplatesColumns = (handlers: TemplateActionHandlers): ColumnDef
     key: 'templateName',
     label: 'admin.templates.templateName',
     flex: 2.5,
-    render: (template) => <TemplateNameCell template={template} />,
+    render: (template) => <TemplateNameCell template={template} onView={handlers.onView} />,
     mobileConfig: {
       leftRank: 1,
       showLabel: false,
@@ -176,16 +135,6 @@ export const getTemplatesColumns = (handlers: TemplateActionHandlers): ColumnDef
     ),
     mobileConfig: {
       leftRank: 3,
-      showLabel: false,
-    },
-  },
-  {
-    key: 'actions',
-    label: 'admin.templates.actions',
-    flex: 0.8,
-    render: (template) => <ActionsColumn template={template} handlers={handlers} />,
-    mobileConfig: {
-      fullWidthRank: 1,
       showLabel: false,
     },
   },

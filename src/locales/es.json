@@ -57,6 +57,39 @@
     "hi": "हिन्दी"
   },
   "admin": {
+    "settings": {
+      "description": "Elija lo que los administradores pueden hacer en el portal. Los cambios se aplican a todos los administradores de esta organización.",
+      "saved": "Configuración guardada.",
+      "saveFailed": "No se pudo guardar la configuración. Inténtelo de nuevo.",
+      "loadFailed": "No se pudo cargar la configuración.",
+      "retry": "Reintentar",
+      "templateManagement": {
+        "description": "Elija qué cambios pueden hacer los administradores en las tareas de las plantillas IDP.",
+        "canAddTask": "Agregar tareas",
+        "canAddTaskHelper": "Los administradores pueden agregar nuevas tareas a una plantilla IDP.",
+        "canEditTask": "Editar tareas",
+        "canEditTaskHelper": "Los administradores pueden cambiar el nombre y la descripción de una tarea.",
+        "canDeleteTask": "Eliminar tareas",
+        "canDeleteTaskHelper": "Los administradores pueden quitar una tarea de una plantilla IDP."
+      },
+      "formsSurveys": {
+        "description": "Elija qué cambios pueden hacer los administradores en las preguntas de los formularios y encuestas.",
+        "canEditQuestion": "Editar preguntas",
+        "canEditQuestionHelper": "Los administradores pueden cambiar el texto, la pista y si la pregunta es obligatoria.",
+        "canDuplicateQuestion": "Duplicar preguntas",
+        "canDuplicateQuestionHelper": "Los administradores pueden agregar una pregunta a un formulario duplicando una existente.",
+        "canDeleteQuestion": "Eliminar preguntas",
+        "canDeleteQuestionHelper": "Los administradores pueden quitar una pregunta de un formulario.",
+        "optionsTitle": "Opciones de opción múltiple",
+        "optionsOff": "Active Editar preguntas para cambiar estas opciones.",
+        "canAddOption": "Agregar opciones",
+        "canAddOptionHelper": "Los administradores pueden agregar nuevas opciones de respuesta a una pregunta de opción múltiple.",
+        "canEditOption": "Editar opciones",
+        "canEditOptionHelper": "Los administradores pueden cambiar el texto de una opción de respuesta existente.",
+        "canDeleteOption": "Eliminar opciones",
+        "canDeleteOptionHelper": "Los administradores pueden quitar una opción de respuesta de una pregunta de opción múltiple."
+      }
+    },
     "home": "Inicio",
     "dashboard": "Panel de Control",
     "dashboardDescription": "¡Bienvenido de nuevo! Aquí está lo que está sucediendo con tu sistema de gestión de aprendizaje.",
@@ -144,6 +177,7 @@
         "saved": "Pregunta actualizada",
         "saveFailed": "No se pudo actualizar la pregunta",
         "addOption": "Agregar Opción",
+        "optionChangesOff": "Algunos cambios de opciones están desactivados en Configuración.",
         "optionPlaceholder": "Etiqueta de la opción",
         "optionLocked": "No se puede eliminar: \"{{question}}\" se muestra según esta opción.",
         "required": "Obligatoria",
@@ -169,6 +203,19 @@
       "reorder": {
         "saved": "Orden de preguntas guardado",
         "failed": "No se pudo guardar el orden de las preguntas"
+      },
+      "delete": {
+        "title": "Eliminar Pregunta",
+        "confirm": "Eliminar",
+        "message": "¿Está seguro de que desea eliminar esta pregunta?",
+        "done": "Pregunta eliminada",
+        "failed": "No se pudo eliminar la pregunta",
+        "usedByQuestions": "Esta pregunta no se puede eliminar porque otras preguntas se muestran según su respuesta: {{questions}}",
+        "lastInTab": "Esta es la única pregunta de esta pestaña, por lo que no se puede eliminar.",
+        "scope": {
+          "project": "Se elimina solo de los proyectos creados a partir de ahora. Los proyectos existentes y las respuestas ya dadas se mantienen igual.",
+          "standalone": "Se elimina de este formulario para todos los LC, también de los formularios ya enviados. Las respuestas ya dadas quedan guardadas."
+        }
       }
     },
     "users": {

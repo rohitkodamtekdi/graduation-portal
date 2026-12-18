@@ -40,9 +40,10 @@ import { profileStyles, LCProfileStyles } from '@components/ui/Modal/Styles';
 import { MenuItemData } from '@components/ui/Menu';
 import { getUserProfile } from '../../services/authenticationService';
 import { TYPOGRAPHY } from '@constants/TYPOGRAPHY';
-import { ROLE_DISPLAY_LABELS } from '@constants/ROLES';
+import { ROLE_DISPLAY_LABELS, ROLE_NAMES } from '@constants/ROLES';
 import openExternalLink from '@utils/openExternalLink';
 import { useOfflineSync } from '@contexts/OfflineSyncContext';
+import { navigate } from '@utils/navigationRef';
 import { UserProfileModal } from '../../screens/UserManagement/UserProfileModal';
 import type { AdminUserManagementData } from '@app-types/Users';
 
@@ -114,6 +115,12 @@ const Header: React.FC<{
       ? (authUser.languages.filter(Boolean) as string[])
       : (['en'] as string[]);
 
+  // Settings has a screen only for the admin role; other roles still see it as coming soon
+  const isAdmin = user?.role === ROLE_NAMES.ADMIN;
+  const profileMenuItems = PROFILE_MENU_OPTIONS.map(item =>
+    item.key === 'settings' && isAdmin ? { ...item, isComingSoon: false } : item,
+  );
+
   const handleMenuSelect = async (key: string | undefined) => {
     // Handle menu item selection
     logger.log('Menu selected:', key);
@@ -122,6 +129,8 @@ const Header: React.FC<{
     } else if (key === 'profile') {
       setAdminProfileModalMode('preview');
       setShowAdminProfileModal(true);
+    } else if (key === 'settings' && isAdmin) {
+      navigate('settings');
     } else if (key === 'logout') {
       if (pendingBreakdown.total > 0) {
         setShowLogoutConfirm(true);
@@ -270,7 +279,7 @@ const Header: React.FC<{
           {/* Right: User Menu (only if userMenuPosition is 'right' or default) */}
           {isLoggedIn && userMenuPosition === 'right' && (
             <Menu
-              items={PROFILE_MENU_OPTIONS}
+              items={profileMenuItems}
               placement="bottom right"
               offset={5}
               trigger={triggerProps => (

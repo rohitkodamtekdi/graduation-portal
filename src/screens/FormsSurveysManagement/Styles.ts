@@ -30,7 +30,18 @@ export const formsSurveysStyles = {
     color: '$textMutedForeground' as const,
     mt: '$1' as const,
   },
-  formNameText: cellText,
+  formNameLink: {
+    alignSelf: 'flex-start' as const,
+    $web: { cursor: 'pointer' as const },
+  },
+  formNameText: {
+    ...cellText,
+    fontWeight: '$medium' as const,
+  },
+  formNameTextHovered: {
+    color: '$primary500' as const,
+    textDecorationLine: 'underline' as const,
+  },
   cellText: {
     ...cellText,
     color: '$textMutedForeground' as const,
