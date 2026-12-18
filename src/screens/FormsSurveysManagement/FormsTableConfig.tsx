@@ -19,37 +19,13 @@ const menuIcon = {
   iconSizeValue: 16,
 };
 
-// Questions are edited and duplicated inside the form (View Form). Duplicating a whole form and View Data
-// have no API yet, so they stay "coming soon".
+// Questions are edited and duplicated inside the form (View Form)
 const FORM_MENU_ITEMS: MenuItemData[] = [
   {
     key: 'view',
     label: 'admin.formsSurveys.actionMenu.view',
     textValue: 'View Form',
     iconName: 'Eye',
-    ...menuIcon,
-  },
-  {
-    key: 'edit',
-    label: 'admin.formsSurveys.actionMenu.edit',
-    textValue: 'Edit',
-    iconName: 'Pencil',
-    ...menuIcon,
-  },
-  {
-    key: 'duplicate',
-    label: 'admin.formsSurveys.actionMenu.duplicate',
-    textValue: 'Duplicate',
-    iconName: 'Copy',
-    isComingSoon: true,
-    ...menuIcon,
-  },
-  {
-    key: 'view-data',
-    label: 'admin.formsSurveys.actionMenu.viewData',
-    textValue: 'View Data',
-    iconName: 'Database',
-    isComingSoon: true,
     ...menuIcon,
   },
 ];
@@ -69,7 +45,7 @@ const ActionsColumn: React.FC<{
   handlers: FormActionHandlers;
 }> = ({ form, handlers }) => {
   const handleSelect = (key: string) => {
-    if (key === 'view' || key === 'edit') handlers.onView(form);
+    if (key === 'view') handlers.onView(form);
   };
 
   return (

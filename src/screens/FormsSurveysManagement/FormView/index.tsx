@@ -34,7 +34,6 @@ import {
   FormCard,
   FormCopyTarget,
   FormDetails,
-  FormImpact,
   FormQuestion,
   FormQuestionOption,
   FormQuestionUpdate,
@@ -45,7 +44,6 @@ import {
   copyFormQuestion,
   editFormQuestion,
   getFormDetails,
-  getFormImpact,
   reorderFormQuestions,
 } from '../../../services/templateManagementService';
 import FormStatusBadge from '../FormStatusBadge';
@@ -66,6 +64,15 @@ const SELECT_TYPES = ['radio', 'multiselect'];
 const TEXT_MAX_LENGTH = 500;
 
 const iconColor = theme.tokens.colors.textMutedForeground;
+
+// Duplicated questions get "_COPY_<timestamp>" in their code (samiksha)
+const COPY_CODE_MARKER = '_COPY_';
+
+// Short question code: "Q1" for the original, "Q1_COPY" for a duplicate (the timestamps are left out)
+const shortQuestionCode = (externalId: string) => {
+  const code = externalId.split('_')[0];
+  return externalId.includes(COPY_CODE_MARKER) ? `${code}_COPY` : code;
+};
 
 /** Read-only preview of one question as the LC sees it, with Edit and Duplicate actions */
 const QuestionPreview: React.FC<{
@@ -169,8 +176,9 @@ const QuestionPreview: React.FC<{
             {typeKey ? t(typeKey) : question.responseType}
           </Text>
         </HStack>
-        {!!question.page && <Text {...styles.fieldMeta}>{question.page}</Text>}
-        <Text {...styles.fieldMeta}>{question.externalId}</Text>
+        <Text {...styles.fieldMeta}>
+          {shortQuestionCode(question.externalId)}
+        </Text>
       </HStack>
     </VStack>
   );
@@ -783,7 +791,6 @@ const FormViewScreen = () => {
     (route.params as { formId?: string } | undefined)?.formId || '';
 
   const [form, setForm] = useState<FormDetails | null>(null);
-  const [impact, setImpact] = useState<FormImpact | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedTab, setSelectedTab] = useState('');
@@ -793,12 +800,8 @@ const FormViewScreen = () => {
   const load = useCallback(async () => {
     if (!formId) return;
     try {
-      const [details, formImpact] = await Promise.all([
-        getFormDetails(formId),
-        getFormImpact(formId),
-      ]);
+      const details = await getFormDetails(formId);
       setForm(details);
-      setImpact(formImpact);
       setSelectedTab(current =>
         details.tabs.some(tab => tab.code === current)
           ? current
@@ -960,11 +963,6 @@ const FormViewScreen = () => {
       value: t(`admin.formsSurveys.templateType.${form.templateType}`),
     },
     {
-      key: 'externalId',
-      label: t('admin.formsSurveys.view.externalId'),
-      value: form.externalId,
-    },
-    {
       key: 'sections',
       label: t('admin.formsSurveys.view.totalSections'),
       value: t('admin.formsSurveys.view.sectionsCount', {
@@ -977,29 +975,6 @@ const FormViewScreen = () => {
       value: t('admin.formsSurveys.view.questionsCount', {
         count: form.questions.length,
       }),
-    },
-  ];
-
-  const impactRows = [
-    {
-      key: 'copies',
-      label: t('admin.formsSurveys.view.lcCopies'),
-      value: impact?.childSolutions ?? 0,
-    },
-    {
-      key: 'observations',
-      label: t('admin.formsSurveys.view.observations'),
-      value: impact?.observations ?? 0,
-    },
-    {
-      key: 'inProgress',
-      label: t('admin.formsSurveys.view.inProgressSubmissions'),
-      value: impact?.inProgressSubmissions ?? 0,
-    },
-    {
-      key: 'completed',
-      label: t('admin.formsSurveys.view.completedSubmissions'),
-      value: impact?.completedSubmissions ?? 0,
     },
   ];
 
@@ -1091,7 +1066,7 @@ const FormViewScreen = () => {
           ))}
         </VStack>
 
-        {/* Form information and where changes reach */}
+        {/* Form information */}
         <VStack
           space="md"
           flex={isMobile ? undefined : 1}
@@ -1112,28 +1087,6 @@ const FormViewScreen = () => {
                 <Text {...styles.infoValue}>{row.value}</Text>
               </VStack>
             ))}
-          </Box>
-
-          <Box {...styles.card}>
-            <Text {...styles.settingsCardTitle}>
-              {t('admin.formsSurveys.view.whereChangesGo')}
-            </Text>
-            {impactRows.map((row, index) => (
-              <HStack
-                key={row.key}
-                alignItems="center"
-                justifyContent="space-between"
-                mt={index > 0 ? '$2' : '$0'}
-              >
-                <Text {...styles.settingLabel}>{row.label}</Text>
-                <Text {...styles.infoValue} mt="$0">
-                  {row.value}
-                </Text>
-              </HStack>
-            ))}
-            <Text {...styles.settingHelper}>
-              {t(`admin.formsSurveys.changeScope.${form.templateType}`)}
-            </Text>
           </Box>
         </VStack>
       </HStack>
